@@ -1097,7 +1097,7 @@ body.sb-closed .sb-open { opacity: 1; transform: none; pointer-events: auto; tra
 
 /* player list mode */
 #v-player:not(.pl-listmode) #pl-list { display: none; }
-#v-player.pl-listmode > :not(#pl-list) { display: none !important; }
+#v-player.pl-listmode > :not(#pl-list, .ak-ret) { display: none !important; }
 #pl-list { display: flex; flex-direction: column; gap: 16px; }
 .pl-back { border: 0; background: none; padding: 0; margin: 0 0 6px; font: inherit; font-size: 12.5px; font-weight: 600; color: #5b6577; cursor: pointer; }
 .pl-back:hover { color: #172033; }
