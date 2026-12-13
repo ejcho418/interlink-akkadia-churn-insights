@@ -9465,7 +9465,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#pc-card td { padding: 7px 10px; color: #343d4d; border-bottom: 1px solid #f0f2f6; text-align: right; white-space: nowrap; }',
       '#pc-card tbody tr { transition: background .15s; cursor: default; }',
       '#pc-card tbody tr:hover td { background: #f7f9fb; }',
-      '#pc-card tr.pc-grp td { font-size: 11.5px; color: #8a93a3; padding: 12px 10px 6px; border-bottom: 0; background: none !important; }',
+      '#pc-card tr.pc-grp td { font-size: 11.5px; color: #8a93a3; padding: 26px 10px 8px; border-bottom: 1px solid #e3e7ee; background: none !important; }',
+      '#pc-card tbody tr.pc-grp:first-child td { padding-top: 14px; }',
+      /* group headers sit apart from the column names, and say which columns they cover */
+      '#pc-card tr.pc-top th.pc-span { padding: 0 10px 7px; border-bottom: 2px solid #dfe4ea !important; }',
+      '#pc-card thead tr:not(.pc-top) th { padding-top: 10px; }',
+      '#pc-card thead tr:not(.pc-top) th:nth-child(n+2):nth-child(-n+5), #pc-card tbody tr:not(.pc-grp) td:nth-child(n+2):nth-child(-n+5) { text-align: center; }',
       '#pc-card tr.pc-grp td b { color: #343d4d; font-weight: 600; margin-right: 6px; }',
       '#pc-card tr.pc-early td:not(.pc-r) { color: #8a93a3; }',
       '#pc-card td .pc-id { display: inline-block; min-width: 44px; font-weight: 700; color: #172033; }',
@@ -9483,7 +9488,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const n1 = v => v.toFixed(1);
   const arrow = (a, b) => '<span class="' + (b > a ? 'pc-up' : b < a ? 'pc-dn' : '') + '">' + n1(a) + ' → ' + n1(b) + '</span>';
   function html() {
-    const head = '<tr class="pc-top"><th colspan="2"></th><th colspan="4" class="pc-span">' + L('7 days before → after · a visitor = any record that day', '앞뒤 7일 · 그날 기록 1건 이상 = 접속') + '</th><th colspan="5" class="pc-span c">' + L('7 days before → after · per active hour', '앞뒤 7일 · 활동 1시간당') + '</th></tr>'
+    const head = '<tr class="pc-top"><th colspan="2"></th><th colspan="3" class="pc-span c">' + L('7 days before → after · a visitor = any record that day', '앞뒤 7일 · 그날 기록 1건 이상 = 접속') + '</th><th></th><th colspan="5" class="pc-span c">' + L('7 days before → after · per active hour', '앞뒤 7일 · 활동 1시간당') + '</th></tr>'
       + '<tr><th>' + L('Patch', '패치') + '</th><th>' + L('Note · in the logs', '노트 · 로그 적용') + '</th><th>' + L('Visitors a day', '하루 접속자') + '</th><th>' + L('Min per visitor a day', '1인 하루 이용 분') + '</th><th>' + L('Came back', '앞 7일 접속자 중 다시 옴') + '</th><th>' + L('Other patches inside', '겹친 패치') + '</th>'
       + ['Attacks|공격', 'Mining|채굴', 'Crafting|제작', 'Deaths|사망', 'Quests|퀘스트'].map(x => '<th class="c">' + L(x.split('|')[0], x.split('|')[1]) + '</th>').join('') + '</tr>';
     const grp = (en, kr, sen, skr) => '<tr class="pc-grp"><td colspan="11"><b>' + L(en, kr) + '</b>' + L(sen, skr) + '</td></tr>';
@@ -9688,6 +9693,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#pc-card tbody tr.pc-on td { background: #eef8fc !important; }',
     '#pc-card tbody tr.pc-on td:first-child { box-shadow: inset 3px 0 0 #25B5DF; }',
     '.ps-ov { pointer-events: none; }',
+    '.ps-ov rect, .ps-ov line, .ps-ov text { transition: x .55s cubic-bezier(.2,.7,.2,1), y .55s cubic-bezier(.2,.7,.2,1), width .55s cubic-bezier(.2,.7,.2,1), transform .55s cubic-bezier(.2,.7,.2,1); }',
     '.ps-ov .ps-wk { fill: #25B5DF; fill-opacity: .06; }',
     '.ps-ov .ps-wk.b { fill: #8ea0b8; fill-opacity: .08; }',
     '.ps-ov text { font-size: 11px; font-weight: 600; fill: #343d4d; paint-order: stroke; stroke: #fff; stroke-width: 4px; }',
@@ -9705,26 +9711,39 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const dayOf = r => { const ds = (window.AKK && AKK.DATES) || []; const md = String(r[4] || r[3]).split(' ')[0].split('/').map(Number), key = String(md[0]).padStart(2, '0') + '/' + String(md[1]).padStart(2, '0'); return ds.findIndex(d => d.md === key); };
   const nm = r => ko() ? r[1] : r[2];
   function totals(a, z) { const PD = window.__akPD || {}; let s = 0, k = 0; for (let i = a; i <= z; i++) { let t = 0; Object.values(PD).forEach(p => { t += p.m[i] || 0; }); s += t; k++; } return k ? s / k : 0; }
-  /* overlay on a daily chart drawn with left 44 / right 12 and n days */
+  /* overlay on a daily chart drawn with left 44 / right 12 and n days: one set of shapes that slides to the picked patch */
   function overlay(svgEl, d, b, a, opt) {
     if (!svgEl) return;
-    let g = svgEl.querySelector('g.ps-ov'); if (g) g.remove();
-    svgEl.classList.toggle('ps-hideBR', sel !== 'P12');
-    if (sel === 'P12' || d < 0) return;
+    svgEl.classList.add('ps-hideBR');
+    if (d < 0) return;
     const vb = svgEl.viewBox.baseVal, W = vb.width, H = vb.height, n = opt.n, l = 44, r = 12, step = (W - l - r) / n, X = i => l + i * step;
-    g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'ps-ov');
-    const T = opt.t, B = H - opt.b;
-    let s = '<rect class="ps-wk b" x="' + X(d - b).toFixed(1) + '" y="' + T + '" width="' + (b * step).toFixed(1) + '" height="' + (B - T) + '"></rect>'
-      + '<rect class="ps-wk" x="' + X(d).toFixed(1) + '" y="' + T + '" width="' + (a * step).toFixed(1) + '" height="' + (B - T) + '"></rect>'
-      + '<line x1="' + (X(d) - 1.5).toFixed(1) + '" x2="' + (X(d) - 1.5).toFixed(1) + '" y1="' + (T - 14) + '" y2="' + B + '" stroke="#25B5DF" stroke-width="1.25" stroke-dasharray="4 4"></line>';
-    if (opt.label) s += '<text x="' + (X(d) + 4).toFixed(1) + '" y="' + (T - 6) + '">' + esc(opt.label) + '</text>';
-    (opt.avgs || []).forEach(([i0, i1, v]) => { const y = opt.Y(v); s += '<line x1="' + X(i0).toFixed(1) + '" x2="' + (X(i1) - 3).toFixed(1) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#42526d" stroke-width="1.5"></line><text x="' + ((X(i0) + X(i1)) / 2).toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + Math.round(v).toLocaleString('en-US') + '</text>'; });
-    g.innerHTML = s; svgEl.appendChild(g);
+    const T = opt.t, B = H - opt.b, NS = 'http://www.w3.org/2000/svg';
+    let g = svgEl.querySelector('g.ps-ov'); const fresh = !g;
+    if (!g) {
+      g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'ps-ov');
+      g.innerHTML = '<rect class="ps-wk b"></rect><rect class="ps-wk"></rect><line class="ps-l" x1="0" x2="0" stroke="#25B5DF" stroke-width="1.25" stroke-dasharray="4 4"></line><text class="ps-t" x="4"></text>'
+        + (opt.avgs ? '<rect class="ps-av" height="1.5" fill="#42526d"></rect><text class="ps-avt" text-anchor="middle"></text><rect class="ps-av" height="1.5" fill="#42526d"></rect><text class="ps-avt" text-anchor="middle"></text>' : '');
+      svgEl.appendChild(g);
+    }
+    const all = [...g.children];
+    if (fresh) all.forEach(e => { e.style.transition = 'none'; });
+    const [rb, ra, ln, tx] = all, px = v => v.toFixed(1) + 'px';
+    rb.style.x = px(X(d - b)); rb.style.width = px(b * step); rb.style.y = px(T); rb.style.height = px(B - T);
+    ra.style.x = px(X(d)); ra.style.width = px(a * step); ra.style.y = px(T); ra.style.height = px(B - T);
+    ln.setAttribute('y1', T - 14); ln.setAttribute('y2', B); ln.style.transform = 'translateX(' + px(X(d) - 1.5) + ')';
+    tx.setAttribute('y', T - 6); tx.style.transform = 'translateX(' + px(X(d)) + ')'; tx.textContent = opt.label || '';
+    if (opt.avgs) {
+      const avs = g.querySelectorAll('.ps-av'), ats = g.querySelectorAll('.ps-avt');
+      opt.avgs.forEach(([i0, i1, v], k) => { const y = opt.Y(v), x0 = X(i0), x1 = X(i1) - 3;
+        avs[k].style.x = px(x0); avs[k].style.width = px(Math.max(0, x1 - x0)); avs[k].style.y = px(y - .75);
+        ats[k].style.transform = 'translate(' + px((x0 + x1) / 2) + ',' + px(y - 6) + ')'; ats[k].textContent = Math.round(v).toLocaleString('en-US'); });
+    }
+    if (fresh) { g.getBoundingClientRect(); all.forEach(e => { e.style.transition = ''; }); }
   }
-  /* mark the battle-royale-only parts of the two charts so they can step aside */
+  /* mark the battle-royale-only parts of the two charts: the moving overlay draws the picked patch instead, battle royale included */
   function markBR(svgEl) {
     if (!svgEl || svgEl.__psBR) return; svgEl.__psBR = 1;
-    svgEl.querySelectorAll('line[stroke="#25B5DF"][stroke-dasharray], line[stroke="#42526d"], text.pt-note, text.pt-avg').forEach(e => e.classList.add('ps-br'));
+    svgEl.querySelectorAll('line[stroke="#25B5DF"][stroke-dasharray], line[stroke="#42526d"], text.pt-note, text.pt-avg').forEach(e => { if (!e.closest('g.ps-ov')) e.classList.add('ps-br'); });
   }
   function lists(d, a) {
     const PD = window.__akPD || {}, z = d + a - 1, fresh = [], back = [];
