@@ -61,8 +61,16 @@ window.akShape = (function () {
 })();
 </script>
 <script>
-document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { (window.__akFast || []).forEach(f => { try { f(); } catch (e) {} }); } catch (e) {} requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ak-ready'))); }, 150));
-setTimeout(() => document.documentElement.classList.add('ak-ready'), 5000);
+/* remember each tab's arranged layout as a skeleton, so the next first load can show it while the page sets itself up */
+window.__akSkelSave = function () { try {
+  const b = document.getElementById('ak-boot'); if (!b || typeof paintViewSkeleton !== 'function') return;
+  const v = location.hash.slice(1) || 'overview'; paintViewSkeleton(b);
+  try { localStorage.setItem('ak-skel:' + v + ':' + Math.round(innerWidth / 50), b.innerHTML); } catch (e) {}
+  if (document.documentElement.classList.contains('ak-ready')) b.replaceChildren();
+} catch (e) {} };
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { (window.__akFast || []).forEach(f => { try { f(); } catch (e) {} }); } catch (e) {} requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.classList.add('ak-ready'); setTimeout(window.__akSkelSave, 1200); })); }, 150));
+addEventListener('hashchange', () => { clearTimeout(window.__akSkT); window.__akSkT = setTimeout(window.__akSkelSave, 1600); });
+setTimeout(() => document.documentElement.classList.add('ak-ready'), 15000);
 </script>
 <script>window.akW = function (e, b, f) { if (typeof e === 'string') e = document.getElementById(e); var w = e && e.getBoundingClientRect ? e.getBoundingClientRect().width : 0; if (!w) { var mv = document.querySelector('main.views'); w = mv && mv.clientWidth ? mv.clientWidth * (f || 0.97) : 0; } return w > b ? Math.round(w) : b; };</script>
 
@@ -137,6 +145,15 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 /* first load: the raw page (before the later scripts rearrange it) stays hidden, then fades in once everything is in place */
 html:not(.ak-ready) main.views > .view { opacity: 0; }
 html.ak-ready main.views > .view { transition: opacity .25s ease; }
+/* first-load skeleton: the last arranged layout of this tab at this width (or a plain one the first time) */
+#ak-boot { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; visibility: hidden; }
+html:not(.ak-ready) #ak-boot { visibility: visible; }
+#ak-boot .view-skeleton-plot, #ak-boot .view-skeleton-text { animation: skeleton-pulse 1.1s ease-in-out infinite alternate; }
+/* the sidebar menu is rebuilt by later scripts too: show it as skeleton lines until then */
+html:not(.ak-ready) .sidebar .nav-btn .t b, html:not(.ak-ready) .sidebar .nav-btn .t span { color: transparent !important; background: #e3e8ee; border-radius: 4px; animation: skeleton-pulse 1.1s ease-in-out infinite alternate; }
+html:not(.ak-ready) .sidebar .nav-btn .ico svg { visibility: hidden; }
+html:not(.ak-ready) .sidebar .nav-btn[aria-current] { background: transparent; border-color: transparent; }
+html:not(.ak-ready) .sidebar .nav-btn[aria-current] .ico { background: #f1f4f8; }
 .view-skeleton { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .view-skeleton[hidden] { display: none; }
 .views[aria-busy="true"] > .view { visibility: hidden; }
@@ -1667,6 +1684,18 @@ html[lang="ko"] .note, html[lang="ko"] #tip { word-break: keep-all; }
 
 <main class="views" aria-busy="true">
   <div class="view-skeleton" id="view-skeleton" role="status" aria-label="Loading dashboard"></div>
+  <div id="ak-boot" aria-hidden="true"></div>
+  <script>
+  (function () { try {
+    var b = document.getElementById('ak-boot'), v = location.hash.slice(1) || 'overview', k = 'ak-skel:' + v + ':' + Math.round(innerWidth / 50), s = null;
+    try { s = localStorage.getItem(k); } catch (e) {}
+    if (!s) { var W = b.parentElement ? b.parentElement.clientWidth || innerWidth - 300 : innerWidth - 300, P = function (c, x, y, w, hh, r) { return '<span class="view-skeleton-part view-skeleton-' + c + '" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + hh + 'px;border-radius:' + r + '"></span>'; }, half = (W - 16) / 2;
+      s = '<div>' + P('text', 0, 14, Math.min(520, W * .5), 24, '6px') + P('card', 0, 64, W, 112, '16px') + P('text', 20, 88, 140, 10, '4px') + P('plot', 20, 116, W - 40, 40, '6px')
+        + P('card', 0, 192, half, 330, '16px') + P('text', 20, 214, 160, 12, '4px') + P('plot', 20, 246, half - 40, 250, '6px')
+        + P('card', half + 16, 192, half, 330, '16px') + P('text', half + 36, 214, 160, 12, '4px') + P('plot', half + 36, 246, half - 40, 250, '6px') + '</div>'; }
+    b.innerHTML = s;
+  } catch (e) {} })();
+  </script>
   <!-- OVERVIEW -->
   <section class="view" id="v-overview">
     <div class="vhead"><div><div class="q">Where do players drop off?</div><h1 id="ov-title"></h1></div></div>
@@ -6842,7 +6871,7 @@ document.documentElement.lang = lang; mark(); if (lang === 'ko') walk(document.b
     const base = fullP && (!clr || clr.hidden) && !window.__AKSEL;
     if (allMode === null) allMode = base;
     if (!base) allMode = false;
-    all.setAttribute('aria-pressed', String(allMode));
+    if (all.getAttribute('aria-pressed') !== String(allMode)) all.setAttribute('aria-pressed', String(allMode));
     presets.classList.toggle('all-on', allMode);
   };
   all.addEventListener('click', () => {
@@ -9616,6 +9645,16 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#mxr-card .mxr-k.ak-open .mxr-r.ak-more { display: grid; }',
     '#mxs-plan:not(.ak-open) .mxp-q { display: none; }',
     '#mxs-plan .ak-fold-b.pl { margin: 6px 0 4px !important; }',
+    '#mxs-plan .ak-evt { display: inline-flex; margin: 12px 0 6px; }',
+    '#mxs-plan .ak-evt button { display: inline-flex; align-items: center; gap: 7px; }',
+    '#mxs-plan .ak-evt button i { width: 8px; height: 8px; border-radius: 50%; }',
+    '#mxs-plan.ak-open .mxp-g { grid-template-columns: minmax(0, 1fr) !important; }',
+    '#mxs-plan.ak-open .mxp-k:not(.ak-evs) { display: none !important; }',
+    '#mxs-plan.ak-open .mxp-k.ak-evs { grid-row: auto !important; grid-template-rows: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-items: start; animation: akIn .3s cubic-bezier(.2,.7,.2,1) both; }',
+    '#mxs-plan.ak-open .mxp-k.ak-evs > :not(.mxp-q) { grid-column: 1 / -1; }',
+    '#mxs-plan.ak-open .mxp-k.ak-evs > .mxp-h { display: none; }',
+    '#mxs-plan .ak-evt button em { font-style: normal; color: #8a93a3; font-weight: 500; }',
+    '#mxs-plan.ak-open .mxp-k.ak-evs > .mxp-p { margin-top: 22px; }',
     /* evidence: square joins between bars (the track keeps the round ends), more air between questions, headline on its own line */
     '#mxs-plan .mxp-f u i, #mxs-plan .mxp-r u i { border-radius: 0 !important; }',
     '#mxs-plan .mxp-w i { border-radius: 0 !important; } #mxs-plan .mxp-w i:first-child { border-radius: 2px 0 0 2px !important; } #mxs-plan .mxp-w i:last-child { border-radius: 0 2px 2px 0 !important; }',
@@ -9665,15 +9704,15 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (!mp || !sg || !wn) return;
     let pl = document.querySelector('.nav-btn[data-view="plan"]');
     if (!pl) { pl = mp.cloneNode(true); pl.dataset.view = 'plan'; pl.removeAttribute('aria-current'); const ic = pl.querySelector('.ico'); if (ic) ic.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#60697a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>'; }
-    const want = [mp, sg, wn, pl];
+    /* move things only when they are out of place: moving a button under the cursor makes it flicker */
+    let fh = document.getElementById('ak-flow-h');
+    if (!fh) { fh = document.createElement('div'); fh.id = 'ak-flow-h'; fh.className = 'ak-flow-h'; }
+    const want = [fh, mp, sg, wn, pl];
     let prev = document.querySelector('.nav-btn[data-view="overview"]');
     want.forEach(b => { if (prev && prev.nextElementSibling !== b) prev.after(b); prev = b; });
     if (pl0 && pl.nextElementSibling !== pl0) pl.after(pl0);
-    want.forEach((b, i) => { b.classList.add('ak-step'); b.classList.toggle('ak-last', i === want.length - 1); });
-    let fh = document.getElementById('ak-flow-h');
-    if (!fh) { fh = document.createElement('div'); fh.id = 'ak-flow-h'; fh.className = 'ak-flow-h'; }
-    if (mp.previousElementSibling !== fh) mp.before(fh);
-    const ft = L('Churn flow', '이탈 흐름'); if (fh.textContent !== ft) fh.textContent = ft;
+    [mp, sg, wn, pl].forEach((b, i, a) => { if (!b.classList.contains('ak-step')) b.classList.add('ak-step'); const last = i === a.length - 1; if (b.classList.contains('ak-last') !== last) b.classList.toggle('ak-last', last); });
+    if (fh.textContent !== 'Churn flow') fh.textContent = 'Churn flow';
     Object.entries(NAV).forEach(([k, t]) => { const b = document.querySelector('.nav-btn[data-view="' + k + '"]'); if (!b) return; const bb = b.querySelector('.t b'), ss = b.querySelector('.t > span'); if (bb && bb.textContent !== t[0]) bb.textContent = t[0]; const sub = L(t[1], t[2]); if (ss && ss.textContent !== sub) ss.textContent = sub; });
   }
   function next() {
@@ -9726,6 +9765,17 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const t = q.classList.contains('ak-open') ? L('Hide the evidence', '근거 접기') + '<span>▴</span>' : L('Show the evidence', '근거 보기') + '<span>▾</span>';
       if (b.innerHTML !== t) b.innerHTML = t;
       const cap = q.querySelector('.mxp-cap'); if (cap && cap.nextElementSibling !== b) cap.after(b);
+      /* with the evidence open, one player type at a time, using the full width */
+      const ks = [...q.querySelectorAll('.mxp-g > .mxp-k')], open = q.classList.contains('ak-open');
+      let tb = q.querySelector('.ak-evt');
+      if (open && ks.length) {
+        if (!tb) { tb = document.createElement('div'); tb.className = 'dt-tabs ak-evt'; tb.addEventListener('click', e => { const x = e.target.closest('[data-evt]'); if (!x) return; glide(q, () => { window.__akEvt = +x.dataset.evt; fold(); }); }); }
+        if (b.nextElementSibling !== tb) b.after(tb);
+        const cur = Math.min(window.__akEvt || 0, ks.length - 1);
+        const html = ks.map((k, i) => { const hd = k.querySelector('.mxp-h'), dot = hd && hd.querySelector('i'), nm = hd ? (hd.childNodes[1] || {}).textContent || hd.textContent : ''; const cnt = hd && hd.querySelector('span'); return '<button type="button" data-evt="' + i + '" aria-pressed="' + (i === cur) + '">' + (dot ? '<i style="background:' + dot.style.background + '"></i>' : '') + String(nm).trim() + (cnt ? ' <em>' + cnt.textContent + '</em>' : '') + '</button>'; }).join('');
+        if (tb.__h !== html) { tb.__h = html; tb.innerHTML = html; }
+        ks.forEach((k, i) => { if (k.classList.contains('ak-evs') !== (i === cur)) k.classList.toggle('ak-evs', i === cur); });
+      } else if (tb) tb.remove();
     }
   }
   /* put a card's long notes behind an ⓘ next to its title (shown as bullets) */
