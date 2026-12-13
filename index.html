@@ -9794,8 +9794,16 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     col.querySelectorAll('.mxp-r').forEach((r, i) => out.push(['r' + i, r]));
     col.querySelectorAll('.mxp-q').forEach((qq, qi) => qq.querySelectorAll('.mxp-f').forEach((f, fi) => out.push(['q' + qi + ':' + fi, f])));
     return out; };
+  /* words that may change between types: question titles, notes, labels, the suggestion box */
+  const evTexts = col => { const out = []; if (!col) return out;
+    col.querySelectorAll('.mxp-r').forEach((r, i) => out.push(['rt' + i, r, r.className + '|' + r.textContent]));
+    col.querySelectorAll('.mxp-q').forEach((qq, qi) => { [...qq.children].forEach((c, ci) => { if (!c.classList.contains('mxp-f')) out.push(['t' + qi + ':' + ci, c, c.textContent]); });
+      qq.querySelectorAll('.mxp-f > span').forEach((s, si) => out.push(['l' + qi + ':' + si, s, s.textContent])); });
+    col.querySelectorAll('.mxp-p').forEach((pp, i) => out.push(['s' + i, pp, pp.textContent]));
+    return out; };
   function evSnap(col) { const m = new Map();
     evKeys(col).forEach(([k, e]) => { const b = e.querySelector(':scope > b'); m.set(k, { bars: [...e.querySelectorAll('u i')].map(i => ({ w: i.style.width || getComputedStyle(i).width, bg: getComputedStyle(i).backgroundColor })), num: b ? b.textContent : '' }); });
+    evTexts(col).forEach(([k, , t]) => m.set(k, t));
     return m; }
   function countTo(b, from, to) {
     const re = /-?\d+(?:\.\d+)?/g, a = (from.match(re) || []).map(Number), z = to.match(re) || [];
@@ -9813,6 +9821,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         i.style.transition = 'none'; i.style.width = ob ? ob.w : '0%'; if (ob) i.style.backgroundColor = ob.bg;
         work.push(() => { i.style.transition = 'width .5s cubic-bezier(.2,.7,.2,1), background-color .45s ease'; i.style.width = tw; i.style.backgroundColor = tbg; }); });
       const b = e.querySelector(':scope > b'); if (b && o.num) countTo(b, o.num, b.textContent); });
+    evTexts(col).forEach(([k, e, t]) => { const o = snap.get(k); if (o === t) return;
+      const tall = e.getBoundingClientRect().height > 120;
+      e.animate(tall ? [{ opacity: .3 }, { opacity: 1 }] : [{ opacity: .3, filter: 'blur(1.5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
     if (work.length) { void col.offsetWidth; requestAnimationFrame(() => work.forEach(f => f())); } }
   function fold() {
     const r = document.getElementById('mxr-card');
@@ -10019,6 +10030,45 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   addEventListener('akk:data', () => { sig = ''; });
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   addEventListener('hashchange', () => setTimeout(tick, 80));
+})();
+</script>
+<script>
+/* Any words that change on screen (a new pick, a new patch, a re-sorted panel...) settle in softly, the same way the KOR / ENG switch does.
+   Numbers that only count up or down are left alone (they have their own counter), and so is everything during a language switch. */
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const EASE = 'cubic-bezier(.2,.7,.2,1)', SKIP = 'svg, script, style, #tip, .tip, .ak-menu, #ak-boot, .view-skeleton, .sb-thumb, input, select, textarea, .fade-clone, #lang-sw';
+  const last = new WeakMap(), when = new WeakMap();
+  let quietUntil = performance.now() + 4000;
+  new MutationObserver(() => { quietUntil = performance.now() + 900; }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  addEventListener('hashchange', () => { quietUntil = performance.now() + 700; });
+  const words = el => (el.textContent || '').replace(/[\d.,%−\-+→·\s]+/g, ' ').trim();
+  const box = n => { let el = n.nodeType === 1 ? n : n.parentElement; while (el && el.nodeType === 1 && /^(B|I|EM|STRONG|SPAN|SMALL|U|S|A|SUB|SUP)$/.test(el.tagName) && el.parentElement && el.parentElement.childNodes.length <= 3) el = el.parentElement; return el; };
+  const pending = new Set(); let raf = 0;
+  function flush() {
+    raf = 0; const now = performance.now();
+    pending.forEach(el => {
+      pending.delete(el);
+      if (!el.isConnected || el.closest(SKIP)) return;
+      const w = words(el), was = last.get(el); last.set(el, w);
+      if (was === undefined || was === w || now < quietUntil || !el.offsetParent) return;
+      if (now - (when.get(el) || 0) < 350) return; when.set(el, now);
+      const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) return;
+      if (r.height > 450 && !el.closest('#pk')) return;
+      if (r.height <= 120) el.animate([{ opacity: .35, filter: 'blur(1.5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 260, easing: EASE });
+      else el.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 300, easing: EASE });
+    });
+  }
+  const note = n => { const el = box(n); if (!el || el.nodeType !== 1) return; if (!last.has(el)) { /* first sight: remember, do not animate */ } pending.add(el); if (!raf) raf = requestAnimationFrame(flush); };
+  const seed = root => [root, ...root.querySelectorAll('h1, h2, h3, h4, p, li, b, span, em, small, td, th, button, .ty-head, #pk-body, .pk-panel, [id]')].forEach(el => { if (!last.has(el)) last.set(el, words(el)); });
+  const roots = [document.querySelector('main.views'), document.getElementById('pk')].filter(Boolean);
+  roots.forEach(r => {
+    new MutationObserver(ms => ms.forEach(m => {
+      if (m.type === 'characterData') note(m.target);
+      else if (m.type === 'childList') { if (m.target.nodeType === 1 && !m.target.closest(SKIP)) { if (m.addedNodes.length && m.removedNodes.length) note(m.target); m.addedNodes.forEach(a => { if (a.nodeType === 1 && !a.closest(SKIP)) seed(a); }); } }
+    })).observe(r, { characterData: true, childList: true, subtree: true });
+  });
+  setTimeout(() => roots.forEach(seed), 1500);
 })();
 </script>
 </body>
