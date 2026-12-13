@@ -4801,7 +4801,16 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const st = [['Median engaged days', nf(med(mem.map(p => p.trueDays)))], ['Median visit days', nf(med(mem.map(p => p.days)))], ['Median playtime', nf(med(mem.map(p => p.total))) + ' min']];
     box.innerHTML = '<div class="sg-stats">' + st.map(([l, v]) => '<div><span>' + l + '</span><b>' + v + '</b></div>').join('') + '</div>'
       + '<div class="sg-ph">Players</div><div class="sg-chips">' + mem.map(p => open.has(p.id) ? '<button type="button" class="sg-chip" data-player="' + p.id + '">' + p.id + '</button>' : '<span class="sg-chip off">' + p.id + '</span>').join('') + '</div>';
-    const btn = panel.querySelector(':scope > .btn'); if (btn) panel.appendChild(btn); }
+    const btn = panel.querySelector(':scope > .btn');
+    /* the example is the most typical member: closest to the group's three medians (engaged days, visit days, playtime) */
+    const pool = mem.filter(p => open.has(p.id)), M = [med(mem.map(p => p.trueDays)), med(mem.map(p => p.days)), med(mem.map(p => p.total))];
+    if (btn && pool.length && M.every(v => v != null)) { const d = p => [p.trueDays, p.days, p.total].reduce((a, x, i) => a + Math.abs(Math.log((x + 1) / (M[i] + 1))), 0);
+      const rep = pool.slice().sort((a, b) => d(a) - d(b) || a.id.localeCompare(b.id))[0], ko = document.documentElement.lang === 'ko';
+      btn.dataset.player = rep.id; const t = ko ? '대표 이용자 ' + rep.id + ' 기록 보기' : 'Open ' + rep.id + '’s timeline (most typical)'; if (btn.textContent !== t) btn.textContent = t;
+      let n = panel.querySelector(':scope > .sg-rep'); if (!n) { n = document.createElement('small'); n.className = 'sg-rep'; }
+      n.textContent = ko ? 'Engaged day · 접속일 · 이용 시간이 그룹 중앙값에 가장 가까운 사람' : 'Closest to the group’s medians for engaged days, visit days and playtime';
+      panel.appendChild(btn); panel.appendChild(n); }
+    else if (btn) panel.appendChild(btn); }
   if (typeof renderSegments === 'function') { const _r = renderSegments; renderSegments = function () { const r = _r.apply(this, arguments); try { more(); } catch (e) {} return r; }; }
   setTimeout(() => { try { more(); } catch (e) {} }, 300);
 })();
@@ -4884,7 +4893,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const c0 = n > 1 ? '#6b7486' : COL[keys[0]];
     return s + '</div><div class="dt-key"><span><i class="dt-e" style="background:' + c0 + ' !important"></i>Engaged day</span><span><i class="dt-v" style="background:' + c0 + ' !important;opacity:.32"></i>Visit-only day</span><span><i class="dt-n"></i>No visit</span><span>Top number = Engaged share</span></div>'; }
   /* daily playtime, lined up on each player's last visit, so the slide before leaving shows */
-  function trend(g, r) { const K = 28, W = 1000, l = 44, rr = 92, t = 10, H1 = 230, G = 30, H2 = 64, B = 22, H = t + H1 + G + H2 + B, X = k => l + (k + K + .5) / (K + 1) * (W - l - rr);
+  let TW = 1000;
+  function trend(g, r) { const K = 28, W = TW, l = 44, rr = 92, t = 10, H1 = 190, G = 30, H2 = 56, B = 22, H = t + H1 + G + H2 + B, X = k => l + (k + K + .5) / (K + 1) * (W - l - rr);
     const q = (a, f) => { const s = [...a].sort((x, y) => x - y); if (!s.length) return null; const k = (s.length - 1) * f, lo = Math.floor(k), hi = Math.ceil(k); return s[lo] + (s[hi] - s[lo]) * (k - lo); };
     const at = g.map(p => { const L = lastOf(p, r), o = {}; if (L < 0) return null; for (let k = -K; k <= 0; k++) { const i = L + k; if (i < r[0]) continue; const v = (p.t || [])[i]; if (v) o[k] = [v, (MIN[p.id] || {})[i] || 0]; } return { p, o }; }).filter(Boolean);
     const mx = Math.max(60, ...at.flatMap(a => Object.values(a.o).map(v => v[1]))), Y = m => t + (1 - Math.sqrt(Math.max(0, m) / mx)) * H1, y2 = t + H1 + G;
@@ -4892,16 +4902,17 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     let s = '<svg class="dt-svg" viewBox="0 0 ' + W + ' ' + H + '">';
     [0, mx / 4, mx].forEach(v => { s += '<line x1="' + l + '" x2="' + (W - rr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#eef1f5"/><text x="' + (l - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" class="ax">' + Math.round(v) + '</text>'; });
     s += '<text x="' + l + '" y="' + (y2 - 8) + '" class="ax sub">Share of visits that were engaged days</text><line x1="' + l + '" x2="' + (W - rr) + '" y1="' + (y2 + H2) + '" y2="' + (y2 + H2) + '" stroke="#e3e8ee"/>';
-    [-28, -21, -14, -7, 0].forEach(k => { s += '<text x="' + X(k) + '" y="' + (H - 6) + '" text-anchor="middle" class="ax">' + (k ? k + 'd' : 'Last visit') + '</text>'; });
+    [-28, -21, -14, -7, 0].forEach(k => { s += '<line x1="' + X(k).toFixed(1) + '" x2="' + X(k).toFixed(1) + '" y1="' + t + '" y2="' + (y2 + H2) + '" stroke="' + (k ? '#eef1f5' : '#dfe4ea') + '"' + (k ? '' : ' stroke-dasharray="3 3"') + '/><text x="' + X(k) + '" y="' + (H - 6) + '" text-anchor="middle" class="ax">' + (k ? k + 'd' : 'Last visit') + '</text>'; });
+    for (let k = -K; k <= 0; k++) if (k % 7) s += '<line x1="' + X(k).toFixed(1) + '" x2="' + X(k).toFixed(1) + '" y1="' + (y2 + H2) + '" y2="' + (y2 + H2 + 4) + '" stroke="#dfe4ea"/>';
     const few = at.length <= 12;
     if (few) at.forEach(({ p, o }) => { const c = p.ch ? '#EF5965' : '#25B5DF'; let seg = [], prev = null; const segs = [];
       for (let k = -K; k <= 0; k++) { if (!o[k]) continue; if (prev != null && k - prev > 3) { segs.push(seg); seg = []; } seg.push([X(k), Y(o[k][1]), o[k][0]]); prev = k; } segs.push(seg);
-      segs.forEach(sg => { if (sg.length > 1) s += '<path d="' + P2(sg) + '" fill="none" stroke="' + c + '" stroke-opacity=".4" stroke-width="1.2"/>'; sg.forEach(z => { s += '<circle cx="' + z[0].toFixed(1) + '" cy="' + z[1].toFixed(1) + '" r="2.8" fill="' + (z[2] === 2 ? c : '#fff') + '" stroke="' + c + '" stroke-width="1.3"/>'; }); }); });
+      segs.forEach(sg => { if (sg.length > 1) s += '<path d="' + P2(sg) + '" fill="none" stroke="' + c + '" stroke-opacity=".4" stroke-width="1.2"/>'; sg.forEach(z => { s += '<circle cx="' + z[0].toFixed(1) + '" cy="' + z[1].toFixed(1) + '" r="3.5" fill="' + (z[2] === 2 ? c : '#fff') + '" stroke="' + c + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/>'; }); }); });
     const sets = [['ch', at.filter(a => a.p.ch), '#EF5965', -1], ['rm', at.filter(a => !a.p.ch), '#25B5DF', 1]];
     const TIP = {}, ends = []; const bw = (W - l - rr) / (K + 1) * .32;
     sets.forEach(([key, m, c, side]) => { if (!m.length) return; const band = [], line = [];
       for (let k = -K; k <= 0; k++) { const v = m.filter(a => a.o[k]).map(a => a.o[k][1]); if (!v.length) continue; line.push([X(k), Y(q(v, .5))]); (TIP[k] = TIP[k] || []).push([key, Math.round(q(v, .5)), Math.round(q(v, .25)), Math.round(q(v, .75)), v.length]); if (!few && v.length >= 3) band.push([X(k), Y(q(v, .25)), Y(q(v, .75))]);
-        const e = m.filter(a => a.o[k]), sh = e.filter(a => a.o[k][0] === 2).length / e.length, hh = sh * H2; s += '<rect x="' + (X(k) + (side < 0 ? -bw - 1 : 1)).toFixed(1) + '" y="' + (y2 + H2 - hh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" fill="' + c + '" fill-opacity=".75"/>'; }
+        const e = m.filter(a => a.o[k]), sh = e.filter(a => a.o[k][0] === 2).length / e.length, hh = sh * H2; if (hh > .5) { const bx = X(k) + (side < 0 ? -bw - 1 : 1), by = y2 + H2 - hh, rq = Math.min(2.5, bw / 2, hh); s += '<path d="M' + bx.toFixed(1) + ',' + (y2 + H2) + 'V' + (by + rq).toFixed(1) + 'Q' + bx.toFixed(1) + ',' + by.toFixed(1) + ' ' + (bx + rq).toFixed(1) + ',' + by.toFixed(1) + 'H' + (bx + bw - rq).toFixed(1) + 'Q' + (bx + bw).toFixed(1) + ',' + by.toFixed(1) + ' ' + (bx + bw).toFixed(1) + ',' + (by + rq).toFixed(1) + 'V' + (y2 + H2) + 'Z" fill="' + c + '" fill-opacity=".75"/>'; } }
       
       if (line.length > 1) s += '<path d="' + P2(line) + '" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linejoin="round"/>'; if (line.length) ends.push([key, line[line.length - 1].slice(), c]); });
     if (ends.length === 2 && Math.abs(ends[0][1][1] - ends[1][1][1]) < 16) { const u = ends[0][1][1] <= ends[1][1][1] ? 0 : 1, mid = (ends[0][1][1] + ends[1][1][1]) / 2; ends[u][1][1] = mid - 8; ends[1 - u][1][1] = mid + 8; }
@@ -4918,10 +4929,11 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     p.querySelector('.dt-who .lab').textContent = T.label;
     p.querySelectorAll('.dt-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === tab)));
     p.querySelector('.dt-sig').innerHTML = signals(T.ids, P.r);
+    TW = Math.max(560, Math.round(p.querySelector('.dt-body').clientWidth || 1000));
     p.querySelector('.dt-body').innerHTML = !T.ids.length ? '<div class="dt-none">No players here</div>' : tab === 'att' ? attendance(T.ids, P.r) : lastDay(T.ids, P.r) + trend(T.ids, P.r); }
   Object.values(panels).forEach(p => p.addEventListener('click', e => { const b = e.target.closest('.dt-tabs button'); if (b) { tab = b.dataset.t; render(); return; }
     const g = e.target.closest('.dt-id.go'); if (g) { try { current = g.dataset.player; renderPlayer(); go('player'); } catch (er) {} } }));
-  let sig = ''; setInterval(() => { const s = window.__AKSEL, w = window.__AKWATCH; const k = (typeof view !== 'undefined' ? view : '') + '|' + (typeof seg !== 'undefined' ? seg : '') + '|' + (s && s.ids ? s.key + s.ids.size : '') + '|' + (w ? w.join(',') : '') + '|' + (A.range || []).join('-') + '|' + JSON.stringify(A.CR); if (k !== sig) { sig = k; render(); } }, 350);
+  let sig = ''; setInterval(() => { const s = window.__AKSEL, w = window.__AKWATCH; const k = (typeof view !== 'undefined' ? view : '') + '|' + (typeof seg !== 'undefined' ? seg : '') + '|' + (s && s.ids ? s.key + s.ids.size : '') + '|' + (w ? w.join(',') : '') + '|' + (A.range || []).join('-') + '|' + JSON.stringify(A.CR) + '|' + (tab === 'att' ? '' : Math.round(((panels[typeof view !== 'undefined' ? view : ''] || {}).querySelector ? (panels[view].querySelector('.dt-body').clientWidth || 0) : 0) / 40)); if (k !== sig) { sig = k; render(); } }, 350);
 })();
 </script>
 <script>
@@ -8844,9 +8856,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     cmp(X.dl, X.de, 'Died that day:', '그날 사망:');
     cmp(X.ll, X.le, 'Played 5+ hours the visit before:', '직전 접속 5시간 이상:');
     $('mxr-f').hidden = !out.length;
-    $('mxr-f').innerHTML = '<b>' + L('Not more common before leaving', '이탈 직전에 더 많지 않았던 것') + '</b> · ' + out.join(' · ') + '.';
+    $('mxr-f').innerHTML = '<b>' + L('Not more common before leaving', '이탈 직전에 더 많지 않았던 것') + '</b><ul>' + out.map(x => '<li>' + x + '</li>').join('') + '</ul>';
     const [fq, fl] = dayOne(X, 'F').map(g => med(g.map(p => firstDeaths(p)[0])));
-    if (fq > fl * 2 && fq >= 3) $('mxr-f').innerHTML += ' <b>' + L('Exception:', '예외:') + '</b> ' + L('Fighters who left after 1 or 2 visits are not in this chart, and they died a lot on day one (median ' + fq + '). See the card below.', '1~2번 접속하고 떠난 전투가는 이 차트에 없고, 첫날 많이 죽음 (중앙값 ' + fq + '번). 아래 카드 참고.');
+    if (fq > fl * 2 && fq >= 3) $('mxr-f').innerHTML += '<p class="mxr-ex"><b>' + L('Exception', '예외') + '</b> ' + L('Fighters who left after 1 or 2 visits are not in this chart, and they died a lot on day one (median ' + fq + '). See the card below.', '1~2번 접속하고 떠난 전투가는 이 차트에 없고, 첫날 많이 죽음 (중앙값 ' + fq + '번). 아래 카드 참고.') + '</p>';
   }
   let sig = '', sel = '';
   function tick() {
@@ -9672,6 +9684,27 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#mxs-plan .ak-evt button i { width: 8px; height: 8px; border-radius: 50%; }',
     '#mxs-plan.ak-open .mxp-g { grid-template-columns: minmax(0, 1fr) !important; }',
     '#mxs-plan.ak-open .mxp-k:not(.ak-evs) { display: none !important; }',
+    /* endings card: sort control beside the caption, softer blocks in the attendance colours, notes as lines */
+    '#sg-panel .sg-rep { display: block; font-size: 11.5px; color: #8a93a3; margin-top: 6px; }',
+    '#mxr-card .mxr-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: -4px 0 14px; }',
+    '#mxr-card .mxr-bar .mxr-cap { margin: 0; }',
+    '#mxr-card .mxr-bar .ak-sel, #mxr-card .mxr-bar select { flex: none; }',
+    '#mxr-card .mxr-r { height: 24px !important; }',
+    '#mxr-card .mxr-c { height: 10px !important; border-radius: 3px !important; }',
+    '#mxr-card .mxr-c.a, #mxr-card .mxr-c.w { background: #EF5965 !important; }',
+    '#mxr-card .mxr-c.w { height: 4px !important; border-radius: 2px !important; }',
+    '#mxr-card .mxr-c.i { background: #f9c5ca !important; }',
+    '#mxr-card .mxr-c.b { background: #fff !important; border: 1.5px solid #f2a3aa !important; }',
+    '#mxr-card .mxr-v em { color: #3b4454 !important; font-weight: 700 !important; }',
+    '#mxr-card .mxr-lg em { color: #3b4454 !important; font-weight: 700 !important; }',
+    '#mxr-card .mxr-v em.ln { background: #e3e8ee !important; }',
+    '#mxr-card .mxr-f { line-height: 1.6 !important; }',
+    '#mxr-card .mxr-f ul { margin: 6px 0 0; padding-left: 18px; }',
+    '#mxr-card .mxr-f li { margin: 2px 0; }',
+    '#mxr-card .mxr-f li::marker { color: #b4bcc8; }',
+    '#mxr-card .mxr-f .mxr-ex { margin: 10px 0 0; }',
+    '#mxs-plan .mxp-r u i { background: #f9c5ca !important; }',
+    '#mxs-plan .mxp-r.top u i { background: #EF5965 !important; }',
     '#mxs-plan.ak-open .mxp-k.ak-evs { grid-row: auto !important; grid-template-rows: none !important; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-items: start; }',
     '#mxs-plan .mxp-r, #mxs-plan .mxp-r span, #mxs-plan .mxp-r b { transition: color .35s ease, font-weight .35s ease; }',
     /* folded: a little air between the fold button and the columns */
@@ -9828,6 +9861,34 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     evTexts(col).forEach(([k, e, t]) => { const o = snap.get(k); if (o === t) return;
       e.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
     if (work.length) { void col.offsetWidth; requestAnimationFrame(() => work.forEach(f => f())); } }
+  /* the endings card: players in each block can be re-ordered, rows slide to their new place */
+  const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MXS = () => [['', L('Default order', '기본 순서')], ['last', L('Last visit, latest first', '마지막 접속 최근순')], ['gap', L('Longest break first', '긴 공백순')], ['type', L('By churn type', '이탈 유형순')], ['sty', L('By play style', '스타일순')], ['id', L('By ID', 'ID순')]];
+  let mxSort = '';
+  const mxKey = (row, k) => { const id = row.dataset.id || '';
+    if (k === 'last') { const v = [...row.querySelectorAll('.mxr-v[data-tip]')].pop(), m = v && v.dataset.tip.match(/· (\w{3}) (\d+)/); return m ? -(MON3.indexOf(m[1]) * 100 + +m[2]) : 0; }
+    if (k === 'gap') return -Math.max(0, ...[...row.querySelectorAll('.mxr-v em:not(.ln)')].map(e => parseInt(e.textContent, 10) || 0));
+    if (k === 'type') return window.__akTypeRank ? window.__akTypeRank(id) : 0;
+    if (k === 'sty') return window.__akStyRank ? window.__akStyRank(id) : 0;
+    if (k === 'id') return +id.slice(1) || 0;
+    return +row.dataset.o || 0; };
+  function mxrSort(force) {
+    const c = document.getElementById('mxr-card'); if (!c) return;
+    const cap = c.querySelector('#mxr-cap'); if (!cap) return;
+    let bar = c.querySelector('.mxr-bar');
+    if (!bar) { bar = document.createElement('div'); bar.className = 'mxr-bar'; cap.before(bar); bar.appendChild(cap);
+      const s = document.createElement('select'); s.className = 'mxr-so'; s.setAttribute('aria-label', 'Sort players'); bar.appendChild(s);
+      s.addEventListener('change', () => { mxSort = s.value; window.__akFlip ? window.__akFlip('#mxr-card .mxr-r', e => e.dataset.id, () => mxrSort(true)) : mxrSort(true); }); }
+    else if (cap.parentElement !== bar) bar.prepend(cap);
+    const s = bar.querySelector('select'), opts = MXS();
+    if (s.options.length !== opts.length || [...s.options].some((o, i) => o.textContent !== opts[i][1])) { s.innerHTML = opts.map(([v, t]) => '<option value="' + v + '">' + t + '</option>').join(''); s.value = mxSort; if (window.__akEnhanceSel) window.__akEnhanceSel(); }
+    let moved = false;
+    c.querySelectorAll('.mxr-k').forEach(k => { const rows = [...k.querySelectorAll('.mxr-r')]; if (rows.length < 2) return;
+      rows.forEach((r, i) => { if (r.dataset.o == null) r.dataset.o = i; });
+      const want = rows.slice().sort((a, b) => mxKey(a, mxSort) - mxKey(b, mxSort) || (+a.dataset.o) - (+b.dataset.o));
+      if (want.every((r, i) => r === rows[i])) return;
+      const box = rows[0].parentElement, tail = box.querySelector(':scope > .ak-fold-b'); want.forEach(r => box.insertBefore(r, tail)); moved = true; });
+    if (moved || force) fold(); }
   function fold() {
     const r = document.getElementById('mxr-card');
     if (r) r.querySelectorAll('.mxr-k').forEach(k => {
@@ -9896,7 +9957,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       let b = t.querySelector('.ak-ci');
       if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'info ak-ci'; b.setAttribute('aria-label', 'About this card'); b.textContent = 'i'; t.appendChild(b); if (typeof bindTip === 'function') bindTip(b, () => '<ul class="tipul">' + (ko() ? k : en).map(x => '<li>' + x + '</li>').join('') + '</ul>'); } });
   }
-  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} try { staticInfo(); } catch (e) {} try { panelGlide(); } catch (e) {} try { panelThumb(); } catch (e) {} }
+  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { mxrSort(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} try { staticInfo(); } catch (e) {} try { panelGlide(); } catch (e) {} try { panelThumb(); } catch (e) {} }
   new MutationObserver(() => tick()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   addEventListener('hashchange', () => { tick(); setTimeout(tick, 80); });
