@@ -9796,10 +9796,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     return out; };
   /* words that may change between types: question titles, notes, labels, the suggestion box */
   const evTexts = col => { const out = []; if (!col) return out;
-    col.querySelectorAll('.mxp-r').forEach((r, i) => out.push(['rt' + i, r, r.className + '|' + r.textContent]));
-    col.querySelectorAll('.mxp-q').forEach((qq, qi) => { [...qq.children].forEach((c, ci) => { if (!c.classList.contains('mxp-f')) out.push(['t' + qi + ':' + ci, c, c.textContent]); });
+    /* text only: never a row or box that holds bars, so nothing goes pale as a block */
+    col.querySelectorAll('.mxp-r > span').forEach((s, i) => out.push(['rt' + i, s, s.textContent]));
+    col.querySelectorAll('.mxp-q').forEach((qq, qi) => { qq.querySelectorAll(':scope > b, :scope > p, .mxp-l').forEach((c, ci) => out.push(['t' + qi + ':' + ci, c, c.textContent]));
       qq.querySelectorAll('.mxp-f > span').forEach((s, si) => out.push(['l' + qi + ':' + si, s, s.textContent])); });
-    col.querySelectorAll('.mxp-p').forEach((pp, i) => out.push(['s' + i, pp, pp.textContent]));
+    col.querySelectorAll('.mxp-p > *').forEach((pp, i) => { if (!pp.querySelector('u, i[style]')) out.push(['s' + i, pp, pp.textContent]); });
     return out; };
   function evSnap(col) { const m = new Map();
     evKeys(col).forEach(([k, e]) => { const b = e.querySelector(':scope > b'); m.set(k, { bars: [...e.querySelectorAll('u i')].map(i => ({ w: i.style.width || getComputedStyle(i).width, bg: getComputedStyle(i).backgroundColor })), num: b ? b.textContent : '' }); });
@@ -9822,8 +9823,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         work.push(() => { i.style.transition = 'width .5s cubic-bezier(.2,.7,.2,1), background-color .45s ease'; i.style.width = tw; i.style.backgroundColor = tbg; }); });
       const b = e.querySelector(':scope > b'); if (b && o.num) countTo(b, o.num, b.textContent); });
     evTexts(col).forEach(([k, e, t]) => { const o = snap.get(k); if (o === t) return;
-      const tall = e.getBoundingClientRect().height > 120;
-      e.animate(tall ? [{ opacity: .3 }, { opacity: 1 }] : [{ opacity: .3, filter: 'blur(1.5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
+      e.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
     if (work.length) { void col.offsetWidth; requestAnimationFrame(() => work.forEach(f => f())); } }
   function fold() {
     const r = document.getElementById('mxr-card');
@@ -10054,9 +10054,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       if (was === undefined || was === w || now < quietUntil || !el.offsetParent) return;
       if (now - (when.get(el) || 0) < 350) return; when.set(el, now);
       const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) return;
-      if (r.height > 450 && !el.closest('#pk')) return;
-      if (r.height <= 120) el.animate([{ opacity: .35, filter: 'blur(1.5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 260, easing: EASE });
-      else el.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 300, easing: EASE });
+      if (el.closest('#mxs-plan .ak-evb, #mxs-plan [data-evt]') || el.querySelector('u, svg, canvas, i[style*=width]')) return; /* bars move on their own; never pale a chart */
+      if (r.height > 120 && el.id !== 'pk-body') return;
+      el.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 240, easing: EASE });
     });
   }
   const note = n => { const el = box(n); if (!el || el.nodeType !== 1) return; if (!last.has(el)) { /* first sight: remember, do not animate */ } pending.add(el); if (!raf) raf = requestAnimationFrame(flush); };
