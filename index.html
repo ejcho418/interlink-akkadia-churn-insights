@@ -7238,8 +7238,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       el('line', { id: 'mxk-one', x1: ML, x2: W - MR, y1: B0, y2: B0, stroke: '#c5ccd6', 'stroke-dasharray': '3 3' }, ax);
       el('text', { id: 'mxk-onet', x: ML - 8, y: B0, 'text-anchor': 'end' }, ax).textContent = L('1×', '1배');
       el('text', { id: 'mxk-top', x: ML - 8, y: B0 + 4, 'text-anchor': 'end' }, ax);
-      const bg = el('g', { id: 'mxk-bars' }, svg);
-      for (let k = 1; k <= cap; k++) el('rect', { class: 'bar', x: X(k) + 3, y: B0 + BH, width: Math.max(1, cw - 6), height: 0 }, bg);
+      const cp = el('clipPath', { id: 'mxk-clip' }, el('defs', {}, svg)); el('rect', { x: 0, y: 0, width: W, height: B0 + BH }, cp);
+      const bg = el('g', { id: 'mxk-bars', 'clip-path': 'url(#mxk-clip)' }, svg);
+      for (let k = 1; k <= cap; k++) el('rect', { class: 'bar', x: X(k) + 3, y: B0 + BH, width: Math.max(1, cw - 6), height: 0, rx: 2, ry: 2 }, bg);
       el('rect', { class: 'band', id: 'mxk-band', x: 0, y: T0 - 4, width: cw, height: B0 + BH - T0 + 8 }, svg);
       const lg = el('g', { id: 'mxk-lines' }, svg);
       D.groups.forEach(gr => el('path', { class: 'ln', 'data-j': gr.j, stroke: gr.col }, lg));
@@ -7278,7 +7279,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     [...svg.querySelectorAll('#mxk-bars .bar')].forEach((r, i) => {
       const b = g.bars[i];
       r.style.y = (b ? yB(b.r) : yB(0)) + 'px';
-      r.style.height = (b ? yB(0) - yB(b.r) : 0) + 'px';
+      r.style.height = (b && yB(0) - yB(b.r) > 0 ? yB(0) - yB(b.r) + 2 : 0) + 'px';
       r.style.fill = g.col;
       r.style.transition = 'y .45s cubic-bezier(.2,.7,.2,1), height .45s cubic-bezier(.2,.7,.2,1), fill .35s ease';
     });
@@ -9569,21 +9570,25 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const st = document.createElement('style');
   st.textContent = [
     '.ak-next { display: flex; justify-content: flex-end; margin: 18px 0 4px; }',
-    '.ak-next button { font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: #172033; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; transition: background .15s, transform .15s; }',
-    '.ak-next button:hover { background: #2b3850; transform: translateX(2px); }',
-    '.ak-fold-b { font: inherit; font-size: 12px; font-weight: 600; color: #1b7fa6; background: none; border: 0; padding: 6px 0 0; cursor: pointer; }',
-    '.ak-fold-b:hover { text-decoration: underline; }',
+    '.ak-next button { font: inherit; font-size: 13px; font-weight: 600; color: #2586A4; background: #eef7fa; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; transition: background .2s, transform .2s; }',
+    '.ak-next button:hover { background: #dff0f6; transform: translateX(2px); }',
+    '.ak-fold-b { margin: 10px 0 0 !important; }',
+    /* the four steps read as one set: a caption and a line joining their icons */
+    '.ak-flow-h { margin: 10px 0 4px 10px; font-size: 10.5px; font-weight: 600; color: var(--faint); letter-spacing: .02em; }',
+    '.nav-btn.ak-step { position: relative; }',
+    '.nav-btn.ak-step:not(.ak-last)::after { content: ""; position: absolute; left: 22px; width: 2px; top: calc(50% + 15px); height: calc(100% - 26px); background: #dbe2ea; border-radius: 1px; pointer-events: none; }',
     '#mxr-card .mxr-r.ak-more { display: none; }',
     '#mxr-card .mxr-k.ak-open .mxr-r.ak-more { display: grid; }',
     '#mxs-plan:not(.ak-open) .mxp-q { display: none; }',
-    '#mxs-plan .ak-fold-b.pl { display: block; margin: 4px 0 0; }'
+    '#mxs-plan .ak-fold-b.pl { margin: 6px 0 4px !important; }'
   ].join('\n');
   document.head.appendChild(st);
   const NAV = {
-    'mx-pat': ['① Leaving patterns', 'How did they leave?', '어떻게 떠났나?'],
-    segments: ['② Churn signals', 'What came before leaving?', '떠나기 전 무엇이 보였나?'],
-    warning: ['③ Early warning', 'Who is at risk now?', '지금 누가 위험한가?'],
-    plan: ['④ Suggestions', 'What could keep them?', '무엇으로 붙잡을까?']
+    'mx-pat': ['Leaving patterns', 'How did they leave?', '어떻게 떠났나?'],
+    segments: ['Churn signals', 'What came before leaving?', '떠나기 전 무엇이 보였나?'],
+    warning: ['Early warning', 'Who is at risk now?', '지금 누가 위험한가?'],
+    plan: ['Suggestions', 'What could keep them?', '무엇으로 붙잡을까?'],
+    patch: ['Patch', 'What changed after each patch?', '패치마다 무엇이 바뀌었나?']
   };
   const NEXT = { 'mx-pat': 'segments', segments: 'warning', warning: 'plan' };
   function view() {
@@ -9608,6 +9613,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     let prev = document.querySelector('.nav-btn[data-view="overview"]');
     want.forEach(b => { if (prev && prev.nextElementSibling !== b) prev.after(b); prev = b; });
     if (pl0 && pl.nextElementSibling !== pl0) pl.after(pl0);
+    want.forEach((b, i) => { b.classList.add('ak-step'); b.classList.toggle('ak-last', i === want.length - 1); });
+    let fh = document.getElementById('ak-flow-h');
+    if (!fh) { fh = document.createElement('div'); fh.id = 'ak-flow-h'; fh.className = 'ak-flow-h'; }
+    if (mp.previousElementSibling !== fh) mp.before(fh);
+    const ft = L('Churn flow', '이탈 흐름'); if (fh.textContent !== ft) fh.textContent = ft;
     Object.entries(NAV).forEach(([k, t]) => { const b = document.querySelector('.nav-btn[data-view="' + k + '"]'); if (!b) return; const bb = b.querySelector('.t b'), ss = b.querySelector('.t > span'); if (bb && bb.textContent !== t[0]) bb.textContent = t[0]; const sub = L(t[1], t[2]); if (ss && ss.textContent !== sub) ss.textContent = sub; });
   }
   function next() {
@@ -9626,17 +9636,17 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const rows = [...k.querySelectorAll('.mxr-r')]; if (rows.length <= 5) { const ob = k.querySelector('.ak-fold-b'); if (ob) ob.remove(); return; }
       rows.forEach((x, i) => x.classList.toggle('ak-more', i >= 5));
       let b = k.querySelector('.ak-fold-b');
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'ak-fold-b'; b.addEventListener('click', () => { k.classList.toggle('ak-open'); fold(); }); }
-      const t = k.classList.contains('ak-open') ? L('Show fewer', '접기') : L('Show all ' + rows.length, '전체 ' + rows.length + '명 보기');
-      if (b.textContent !== t) b.textContent = t;
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b'; b.addEventListener('click', () => { k.classList.toggle('ak-open'); fold(); }); }
+      const t = (k.classList.contains('ak-open') ? L('Show less', '접기') + '<span>▴</span>' : L('Show all', '전체 보기') + '<span>▾</span>');
+      if (b.innerHTML !== t) b.innerHTML = t;
       const box = rows[rows.length - 1].parentElement; if (box && box.lastElementChild !== b) box.appendChild(b);
     });
     const q = document.getElementById('mxs-plan');
     if (q && q.querySelector('.mxp-q')) {
       let b = q.querySelector('.ak-fold-b.pl');
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'ak-fold-b pl'; b.addEventListener('click', () => { q.classList.toggle('ak-open'); fold(); }); }
-      const t = q.classList.contains('ak-open') ? L('Hide the evidence', '근거 접기') : L('Show the evidence (quests, places, deaths)', '근거 보기 (퀘스트·장소·사망)');
-      if (b.textContent !== t) b.textContent = t;
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b pl'; b.addEventListener('click', () => { q.classList.toggle('ak-open'); fold(); }); }
+      const t = q.classList.contains('ak-open') ? L('Hide the evidence', '근거 접기') + '<span>▴</span>' : L('Show the evidence', '근거 보기') + '<span>▾</span>';
+      if (b.innerHTML !== t) b.innerHTML = t;
       const cap = q.querySelector('.mxp-cap'); if (cap && cap.nextElementSibling !== b) cap.after(b);
     }
   }
