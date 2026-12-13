@@ -5235,7 +5235,7 @@ try {
     return n;
   }
 
-  window.__mxCore = { load, km, logrank, patterns, feats, nameOf, MODELS, FEATL };
+  window.__mxCore = { load, km, logrank, patterns, feats, nameOf, MODELS, FEATL, actData };
   /* ---------- views ---------- */
   const main = document.querySelector('main.views'); if (!main) return;
   const morph = (el, html) => { if (window.akMorph) window.akMorph(el, html); else el.innerHTML = html; };
@@ -8145,6 +8145,282 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (s === sig) return;
     sig = s; last = D;
     draw(c, D);
+  }
+  setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
+  tick();
+})();
+</script>
+<script>
+/* Leaving patterns: the last six visits of every player in the shapes, grouped by how they ended, with the likely reason.
+   Reasons are read from behaviour (nobody was asked), so each one is checked against every other visit: how often did the same ending lead to nobody coming back?
+   Visit types come from the daily action table. quest_activity and menu are left out of "acting": quest_activity keeps counting while a player stands still. */
+(function () {
+  const ko = () => document.documentElement.lang === 'ko';
+  const L = (en, k) => (ko() ? k : en);
+  const BREAK = 7, BRIEF = 10, SHORT = 30, IDLE = 1, LOW = .5, LONG = 300, SHOW = 6;
+  const HANDS = ['attack', 'block', 'craft', 'dungeon', 'kill', 'npc'];
+  const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const pc = x => Math.round(x * 100) + '%';
+  const KINDS = [
+    { k: 'back', t: ['Came back, nothing held them', '돌아왔지만 할 게 없었음'], s: ['7+ days away → short or idle visit → gone', '7일+ 공백 → 짧거나 방치한 접속 → 이탈'], d: ['They gave the game a second look and left again within one visit.', '다시 들어와 봤지만 한 번 만에 그만둠'] },
+    { k: 'never', t: ['Never found something to do', '할 일을 찾지 못함'], s: ['Half or more visits idle or under 10 min → gone', '접속 절반 이상이 방치·10분 미만 → 이탈'], d: ['Most visits had hardly any fighting, building or crafting.', '접속 대부분에 전투·건축·제작이 거의 없음'] },
+    { k: 'fade', t: ['Interest faded', '흥미가 식음'], s: ['Active visits → one weak last visit → gone', '활발한 접속 → 마지막에 약한 접속 → 이탈'], d: ['The last visit was idle or under half their usual playtime.', '마지막 접속이 방치 또는 평소의 절반 미만'] },
+    { k: 'mid', t: ['Reason not visible', '이유가 보이지 않음'], s: ['Playing as usual → gone', '평소처럼 플레이 → 이탈'], d: ['Nothing in the game data changed, so the cause may be outside the game.', '게임 기록에 변화가 없어 게임 밖 이유일 수 있음'] }
+  ];
+  /* Suggestions to keep each player type: write them here as ['English', '한국어'], one entry per suggestion. Empty = the card shows an open slot. */
+  const PLAN = {
+    F: [],
+    B: [],
+    X: []
+  };
+  const STYLES = [['F', 'Fighter', '전투가', '#7C83D8'], ['B', 'Builder', '건축가', '#62B044'], ['X', 'Explorer', '탐험가', '#E07FAE']];
+  const TYPE = { a: ['Played', '플레이'], w: ['Played, under half their usual time', '플레이, 평소의 절반 미만'], i: ['Online but idle', '접속만 하고 방치'], b: ['Under 10 min', '10분 미만'] };
+  function css() {
+    if (document.getElementById('mxr-css')) return;
+    const s = document.createElement('style'); s.id = 'mxr-css';
+    s.textContent = [
+      '#mxr-card { margin-top: 16px; container-type: inline-size; }',
+      '#mxr-card .mxr-cap { font-size: 12px; color: #687183; margin: -4px 0 14px; }',
+      '#mxr-card .mxr-lg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #4b5565; }',
+      '#mxr-card .mxr-lg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }',
+      '#mxr-card .mxr-lg .mxr-c { width: 18px; height: 11px; }',
+      '#mxr-card .mxr-lg em { font-style: normal; font-size: 10.5px; font-weight: 600; color: #c23845; }',
+      '#mxr-card .mxr-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 26px; }',
+      '@container (max-width: 1080px) { #mxr-card .mxr-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
+      '@container (max-width: 560px) { #mxr-card .mxr-g { grid-template-columns: minmax(0, 1fr); } }',
+      '#mxr-card .mxr-k { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; align-content: start; min-width: 0; }',
+      '#mxr-card .mxr-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13.5px; font-weight: 600; color: #172033; }',
+      '#mxr-card .mxr-h span { font-size: 12px; font-weight: 500; color: #687183; white-space: nowrap; }',
+      '#mxr-card .mxr-s { font-size: 12px; font-weight: 600; color: #343d4d; margin-top: 6px; line-height: 1.5; }',
+      '#mxr-card .mxr-d { font-size: 12px; color: #687183; margin-top: 4px; line-height: 1.5; }',
+      '#mxr-card .mxr-e { margin: 12px 0 14px; font-size: 12px; color: #4b5565; }',
+      '#mxr-card .mxr-e > div:first-child { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }',
+      '#mxr-card .mxr-e b { color: #172033; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }',
+      '#mxr-card .mxr-b { position: relative; height: 6px; border-radius: 3px; background: #edf0f4; margin: 6px 0 5px; }',
+      '#mxr-card .mxr-b i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #EF5965; transition: width .5s cubic-bezier(.2,.7,.2,1); }',
+      '#mxr-card .mxr-b u { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; background: #172033; }',
+      '#mxr-card .mxr-r { display: grid; grid-template-columns: 46px repeat(' + SHOW + ', minmax(0, 1fr)); align-items: center; height: 20px; transition: opacity .2s; }',
+      '#mxr-card .mxr-r.off { opacity: .22; }',
+      '#mxr-card .mxr-r button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 11px; color: #4b5565; background: none; border: 0; padding: 0; cursor: pointer; }',
+      '#mxr-card .mxr-r button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); flex: none; }',
+      '#mxr-card .mxr-v { display: grid; grid-template-columns: 25px minmax(0, 1fr); align-items: center; height: 100%; }',
+      '#mxr-card .mxr-v em { font-style: normal; font-size: 10px; font-weight: 600; color: #c23845; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }',
+      '#mxr-card .mxr-v em.ln { height: 1px; background: #d5dbe4; margin: 0 4px; }',
+      '#mxr-card .mxr-c { display: block; height: 12px; border-radius: 3px; box-sizing: border-box; }',
+      '#mxr-card .mxr-c.a, #mxr-card .mxr-c.w { background: #42526d; } #mxr-card .mxr-c.w { height: 5px; border-radius: 2px; } #mxr-card .mxr-c.i { background: #bcc6d4; } #mxr-card .mxr-c.b { background: #fff; border: 1.5px solid #9aa5b6; }',
+      '#mxr-card .mxr-x { display: flex; justify-content: space-between; font-size: 11px; color: #8a93a3; padding: 0 0 3px 46px; }',
+      '#mxr-card .mxr-x span:first-child { padding-left: 25px; }',
+      '#mxr-card .mxr-no { font-size: 12px; color: #8a93a3; }',
+      '#mxr-card .mxr-f { margin-top: 18px; padding-top: 12px; border-top: 1px solid #eef1f5; font-size: 12px; color: #4b5565; line-height: 1.7; }',
+      '#mxr-card .mxr-f b { color: #172033; font-weight: 600; }',
+      '#mxs-plan { margin-top: 16px; container-type: inline-size; }',
+      '#mxs-plan .mxp-cap { font-size: 12px; color: #687183; margin: -4px 0 14px; }',
+      '#mxs-plan .mxp-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 28px; }',
+      '@container (max-width: 760px) { #mxs-plan .mxp-g { grid-template-columns: minmax(0, 1fr); } }',
+      '#mxs-plan .mxp-k { display: flex; flex-direction: column; min-width: 0; }',
+      '#mxs-plan .mxp-h { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: #172033; margin-bottom: 8px; }',
+      '#mxs-plan .mxp-h i { width: 8px; height: 8px; border-radius: 50%; }',
+      '#mxs-plan .mxp-h span { margin-left: auto; font-size: 12px; font-weight: 500; color: #687183; }',
+      '#mxs-plan .mxp-r { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 20px; gap: 10px; align-items: center; min-height: 24px; font-size: 12px; color: #687183; }',
+      '#mxs-plan .mxp-r.top { color: #172033; font-weight: 600; }',
+      '#mxs-plan .mxp-r u { display: block; height: 6px; border-radius: 3px; background: #edf0f4; text-decoration: none; overflow: hidden; }',
+      '#mxs-plan .mxp-r u i { display: block; height: 100%; border-radius: 3px; background: #bcc6d4; }',
+      '#mxs-plan .mxp-r.top u i { background: #42526d; }',
+      '#mxs-plan .mxp-r b { font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }',
+      '#mxs-plan .mxp-p { flex: 1; margin-top: 12px; min-height: 92px; box-sizing: border-box; border-radius: 12px; padding: 12px 14px; background: #edf8fc; font-size: 12.5px; line-height: 1.6; color: #172033; }',
+      '#mxs-plan .mxp-p.open { background: none; border: 1.5px dashed #cbd3de; color: #7b8595; }',
+      '#mxs-plan .mxp-p b { display: block; font-size: 12px; font-weight: 600; color: #343d4d; margin-bottom: 3px; }',
+      '#mxs-plan .mxp-p ul { margin: 0; padding-left: 16px; list-style: disc; }',
+      '#mxs-plan .mxp-r { width: calc(100% + 16px); margin: 0 -8px; padding: 2px 8px; border: 0; border-radius: 8px; background: none; font-family: inherit; text-align: left; box-sizing: border-box; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 20px 8px; transition: background .15s; }',
+      '#mxs-plan .mxp-r:not(:disabled) { cursor: pointer; }',
+      '#mxs-plan .mxp-r:not(:disabled):hover { background: #f1f4f8; }',
+      '#mxs-plan .mxp-r::after, #mxr-card .mxr-o::after { content: "\\203A"; font-weight: 600; color: #939baa; }',
+      '#mxs-plan .mxp-r:disabled::after { content: ""; }',
+      '#mxr-card .mxr-o { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }',
+      '#mxr-card .mxr-o::after { margin-left: 6px; }',
+      '#mxr-card .mxr-o:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #b9c2cf; }',
+      '#pk .wy h3 { margin: 0 40px 0 0; font-size: 17px; font-weight: 700; color: #172033; line-height: 1.35; }',
+      '#pk .wy h4 { margin: 20px 0 8px; font-size: 12.5px; font-weight: 600; color: #172033; }',
+      '#pk .wy p { margin: 0; font-size: 12px; line-height: 1.6; color: #5b6577; }',
+      '#pk .wy-t { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }',
+      '#pk .wy-t button { font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid #e0e4eb; background: #fff; color: #5b6577; cursor: pointer; }',
+      '#pk .wy-t button[aria-pressed="true"] { background: #eaf7fc; border-color: #9fd8ec; color: #172033; font-weight: 600; }',
+      '#pk .wy-t button:disabled { opacity: .45; cursor: default; }',
+      '#pk .wy-c { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.5; color: #687183; }',
+      '#pk .wy-c li { display: grid; grid-template-columns: 34px minmax(0, 1fr); padding: 4px 0; }',
+      '#pk .wy-c b { font-weight: 600; } #pk .wy-c li.y { color: #172033; font-weight: 600; } #pk .wy-c li.y b { color: #1b7fa6; }',
+      '#pk .wy-m { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }',
+      '#pk .wy-m th { font-weight: 500; color: #8a93a3; text-align: right; padding: 0 0 5px; } #pk .wy-m td { padding: 5px 0; border-top: 1px solid #eef1f5; text-align: right; color: #172033; font-weight: 600; }',
+      '#pk .wy-m th:first-child, #pk .wy-m td:first-child { text-align: left; } #pk .wy-m td:first-child { font-weight: 400; color: #4b5565; }',
+      '#pk .wy-p { display: grid; grid-template-columns: 58px minmax(0, 1fr) 10px; gap: 4px; width: calc(100% + 16px); margin: 0 -8px; padding: 7px 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 12px; line-height: 1.5; text-align: left; color: #4b5565; cursor: pointer; box-sizing: border-box; }',
+      '#pk .wy-p:hover { background: #f1f4f8; } #pk .wy-p b { color: #172033; font-weight: 600; } #pk .wy-p::after { content: "\\203A"; color: #939baa; }',
+      '#pk .wy-b { display: inline-flex; margin-bottom: 12px; font: inherit; font-size: 12px; font-weight: 600; color: #1b7fa6; background: none; border: 0; padding: 0; cursor: pointer; }'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+  function typeOf(p, j, AD) {
+    if (p.v[j] < BRIEF) return 'b';
+    const a = (AD[p.id] || {})[p.ix[j]]; if (!a) return 'i';
+    return HANDS.reduce((s, k) => s + (a[AD.__c.indexOf(k)] || 0), 0) / p.v[j] < IDLE ? 'i' : 'a';
+  }
+  /* reads only visits up to j, so the same rule can be put to any visit, not just the last */
+  function kindOf(p, ty, j) {
+    const quiet = ty[j] !== 'a', before = mean(p.v.slice(0, j));
+    if (p.ix[j] - p.ix[j - 1] >= BREAK && (quiet || p.v[j] < SHORT)) return 'back';
+    if (ty.slice(0, j + 1).filter(t => t !== 'a').length / (j + 1) >= .5) return 'never';
+    return quiet || p.v[j] < LOW * before ? 'fade' : 'mid';
+  }
+  /* the numbers behind one player's label: last visit against all their earlier visits */
+  function proof(p, ty, AD) {
+    const n = p.n, acts = j => { const a = (AD[p.id] || {})[p.ix[j]]; return a ? HANDS.reduce((s, k) => s + (a[AD.__c.indexOf(k)] || 0), 0) : 0; };
+    const pre = p.v.slice(0, -1), tot = pre.reduce((a, b) => a + b, 0);
+    return { last: p.v[n - 1], usual: mean(pre), gap: p.ix[n - 1] - p.ix[n - 2], quiet: ty.filter(t => t !== 'a').length, n, type: ty[n - 1],
+      rate: p.v[n - 1] ? acts(n - 1) / p.v[n - 1] : 0, rate0: tot ? pre.reduce((s, _, j) => s + acts(j), 0) / tot : 0 };
+  }
+  function died(p, j) {
+    const t = ((typeof D !== 'undefined' && D.timeline) || {})[p.id], a = p.ix[j] * 1440, b = a + 1440;
+    if (!t || !(t.sessions || []).some(s => s[0] < b && s[1] >= a)) return null;
+    return (t.deaths || []).some(x => x >= a && x < b);
+  }
+  function data() {
+    const C = window.__mxCore; if (!C || !C.actData) return null;
+    const R = C.load(true), P = C.patterns(R.ps); if (!P || P.few || !P.groups) return null;
+    const AD = C.actData(); if (!AD.__c) return null;
+    const shape = {}; P.groups.forEach((g, j) => g.mem.forEach(p => { shape[p.id] = j; }));
+    const K = {}; KINDS.forEach(x => { K[x.k] = { rows: [], other: 0 }; });
+    const dl = [], de = [], ll = [], le = [];
+    R.ps.filter(p => p.n >= 3).forEach(p => {
+      const ty = p.v.map((_, j) => typeOf(p, j, AD));
+      for (let j = 2; j < p.n; j++) {
+        const end = j === p.n - 1;
+        if (end && !p.gone) continue; /* still around: what comes next is unknown */
+        const k = kindOf(p, ty, j);
+        if (end) K[k].rows.push({ p, ty, j: shape[p.id], e: proof(p, ty, AD) }); else K[k].other++;
+        if (p.gone) { const x = died(p, j); if (x !== null) (end ? dl : de).push(x); (end ? ll : le).push(p.v[j - 1] >= LONG); }
+      }
+    });
+    const n = P.pop.length, visits = KINDS.reduce((s, x) => s + K[x.k].rows.length + K[x.k].other, 0);
+    KINDS.forEach(x => { K[x.k].rows.sort((a, b) => a.j - b.j || a.p.id.localeCompare(b.p.id)); });
+    return { K, n, base: n / visits, few: R.ps.filter(p => p.gone && p.n < 3).length, dl, de, ll, le };
+  }
+  const md = i => { const d = window.AKK && AKK.DATES[i]; if (!d) return ''; const [m, q] = d.md.split('/').map(Number); return ko() ? m + '/' + q : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + q; };
+  function host() {
+    const map = document.getElementById('mxmap-card'), sec = document.getElementById('v-mx-pat');
+    if (!map || !sec || !sec.contains(map)) return null;
+    let c = document.getElementById('mxr-card');
+    if (!c) {
+      c = document.createElement('div'); c.className = 'card mx-card'; c.id = 'mxr-card'; c.setAttribute('data-notween', '');
+      c.innerHTML = '<div class="card-top"><h2 class="title"><span id="mxr-t"></span><button class="info" type="button" id="mxr-i" aria-label="About this chart">i</button></h2><div class="mxr-lg" id="mxr-lg"></div></div><p class="mxr-cap" id="mxr-cap"></p><div class="mxr-g" id="mxr-g"></div><div class="mxr-f" id="mxr-f"></div>';
+      if (typeof bindTip === 'function') bindTip(c.querySelector('#mxr-i'), () => L(
+        'Reasons are estimates from what players did. Nobody was asked why they left.<br>Each row = one Churned player with 3+ visit days, last visit on the right. Dot = their shape.<br>Idle = 10+ min online with under 1 attack, block, craft, kill, dungeon or NPC action a minute. Quest counts are left out because they keep rising while a player stands still.<br>Each player is in the first group that fits, left to right. Short visit = under 30 min.<br>Never came back = of all the times this ending happened from the 3rd visit on, Remaining players included, how often it was the last visit.<br>Black tick = the same rate for any visit. A bar near the tick means the ending is common in normal play too.',
+        '이유는 행동 기록으로 추정한 것이고, 직접 물어본 결과가 아니에요.<br>한 줄 = 접속일 3일 이상 Churned 한 명, 오른쪽 끝이 마지막 접속. 점 = 묶음.<br>방치 = 10분 이상 접속했지만 공격·블록·제작·처치·던전·NPC 행동이 분당 1회 미만. 퀘스트 수는 가만히 있어도 올라가서 뺐어요.<br>왼쪽부터 처음 맞는 그룹에 한 번만 들어가요. 짧은 접속 = 30분 미만.<br>복귀 안 함 = 3번째 접속부터 이 흐름이 나온 모든 경우(Remaining 포함) 중 그게 마지막 접속이었던 비율.<br>검은 눈금 = 아무 접속이나 골랐을 때의 비율. 막대가 눈금과 비슷하면 평소에도 흔한 흐름이라는 뜻이에요.'));
+      const g = c.querySelector('#mxr-g');
+      g.addEventListener('mousemove', e => { const v = e.target.closest('[data-tip]'); if (!v) { if (typeof hideTip === 'function') hideTip(); return; } if (typeof showTip === 'function') showTip({ currentTarget: v, clientX: e.clientX, clientY: e.clientY }, v.dataset.tip); });
+      g.addEventListener('mouseleave', () => { if (typeof hideTip === 'function') hideTip(); });
+    }
+    if (map.nextElementSibling !== c) map.after(c);
+    let q = document.getElementById('mxs-plan');
+    if (!q) { q = document.createElement('div'); q.className = 'card mx-card'; q.id = 'mxs-plan'; q.setAttribute('data-notween', ''); }
+    if (c.nextElementSibling !== q) c.after(q);
+    return c;
+  }
+  /* side panel: why these players carry this reason */
+  const med = xs => { const a = [...xs].sort((x, y) => x - y), h = a.length >> 1; return a.length ? a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 : 0; };
+  const CHECKS = [
+    ['back', 'Last visit came after 7+ days away, and was idle or under 30 min', '7일 이상 쉬고 온 마지막 접속이 방치 또는 30분 미만'],
+    ['never', 'Half or more of all their visits were idle or under 10 min', '전체 접속의 절반 이상이 방치 또는 10분 미만'],
+    ['fade', 'Last visit was idle, under 10 min, or under half their usual playtime', '마지막 접속이 방치, 10분 미만, 또는 평소 시간의 절반 미만']
+  ];
+  const mins = v => Math.round(v).toLocaleString('en-US') + L(' min', '분'), r1 = v => v >= 10 ? Math.round(v) : v.toFixed(1);
+  function because(k, e) {
+    const idle = L('idle, ' + r1(e.rate) + ' actions a minute', '방치, 분당 행동 ' + r1(e.rate) + '회'), vs = L(' (usual ' + mins(e.usual) + ')', ' (평소 ' + mins(e.usual) + ')');
+    if (k === 'back') return L('<b>' + e.gap + ' days away</b>, then ' + mins(e.last), '<b>' + e.gap + '일 공백</b> 뒤 ' + mins(e.last)) + (e.type === 'i' ? ', ' + idle : '');
+    if (k === 'never') return L('<b>' + e.quiet + ' of ' + e.n + ' visits</b> idle or under 10 min', '접속 ' + e.n + '번 중 <b>' + e.quiet + '번</b>이 방치 또는 10분 미만');
+    if (k === 'fade') return e.type === 'i' ? L('Last visit <b>' + idle + '</b>, ' + mins(e.last), '마지막 접속 <b>' + idle + '</b>, ' + mins(e.last)) + vs : L('Last visit <b>' + mins(e.last) + '</b>', '마지막 접속 <b>' + mins(e.last) + '</b>') + vs;
+    return L('Last visit <b>' + mins(e.last) + '</b>', '마지막 접속 <b>' + mins(e.last) + '</b>') + vs + L(', ' + r1(e.rate) + ' actions a minute', ', 분당 행동 ' + r1(e.rate) + '회');
+  }
+  let X0 = null, opener = null;
+  function why(k, sty) {
+    const pk = document.getElementById('pk'), body = document.getElementById('pk-body'); if (!pk || !body || !X0 || !X0.K[k]) return;
+    const x = KINDS.find(q => q.k === k), G = X0.K[k], rows = sty ? G.rows.filter(r => r.p.sty === sty) : G.rows, n = rows.length, T = q => L(q[0], q[1]);
+    const all = G.rows.length + G.other, rate = G.rows.length / all, ratio = rate / X0.base, at = CHECKS.findIndex(c => c[0] === k);
+    const tabs = [['', L('All', '전체'), G.rows.length]].concat(STYLES.map(s => [s[0], L(s[1], s[2]), G.rows.filter(r => r.p.sty === s[0]).length]));
+    const checks = CHECKS.slice(0, at < 0 ? 3 : at + 1).map((c, i) => '<li class="' + (i === at ? 'y' : '') + '"><b>' + (i === at ? L('Yes', '예') : L('No', '아니요')) + '</b><span>' + L(c[1], c[2]) + '</span></li>').join('') + (at < 0 ? '<li class="y"><b>→</b><span>' + L('None fit, so the data shows no reason', '해당 없음, 기록으로는 이유를 알 수 없음') + '</span></li>' : '');
+    const line = (t, f, g) => '<tr><td>' + t + '</td><td>' + f(med(rows.map(r => r.e[g[0]]))) + '</td><td>' + f(med(rows.map(r => r.e[g[1]]))) + '</td></tr>';
+    const sure = ratio >= 3 ? L('A strong clue.', '강한 단서입니다.') : ratio >= 1.5 ? L('A moderate clue.', '중간 정도의 단서입니다.') : ratio > .67 ? L('A weak clue: players who keep playing have visits like this just as often.', '약한 단서입니다. 계속 플레이하는 사람에게도 이런 접속이 비슷하게 나옵니다.') : L('Not a clue: most visits look like this and players come back.', '단서가 아닙니다. 대부분의 접속이 이렇고 다시 돌아옵니다.');
+    body.innerHTML = '<div class="wy" data-notween><h3>' + T(x.t) + '</h3><div class="wy-t">' + tabs.map(t => '<button type="button" data-wt="' + t[0] + '" aria-pressed="' + (t[0] === (sty || '')) + '"' + (t[2] ? '' : ' disabled') + '>' + t[1] + ' ' + t[2] + '</button>').join('') + '</div>'
+      + '<h4>' + L('Why they are in this group', '이 그룹으로 분류한 이유') + '</h4><ul class="wy-c">' + checks + '</ul>'
+      + '<h4>' + L('What changed on the last visit', '마지막 접속에서 달라진 점') + '</h4><table class="wy-m"><tr><th>' + L('Median of ' + n, n + '명 중앙값') + '</th><th>' + L('Usual', '평소') + '</th><th>' + L('Last visit', '마지막 접속') + '</th></tr>' + line(L('Playtime', '플레이 시간'), mins, ['usual', 'last']) + line(L('Actions a minute', '분당 행동'), r1, ['rate0', 'rate']) + '</table>'
+      + '<h4>' + L('How sure is this?', '얼마나 확실한가요?') + '</h4><p>' + sure + ' ' + L('After this ending, ' + G.rows.length + ' of ' + all + ' times (' + pc(rate) + ') the player never came back. For any visit it is ' + pc(X0.base) + '. All types together.', '이 흐름이 나온 ' + all + '번 중 ' + G.rows.length + '번(' + pc(rate) + ') 복귀하지 않음. 전체 접속 평균은 ' + pc(X0.base) + '. 모든 유형 합산 기준.') + '</p>'
+      + '<h4>' + L('Player by player', '이용자별 근거') + '</h4>' + rows.map(r => '<button type="button" class="wy-p" data-wp="' + r.p.id + '"><b>' + r.p.id + '</b><span>' + because(k, r.e) + '</span></button>').join('') + '</div>';
+    body.querySelectorAll('[data-wt]').forEach(b => { b.onclick = () => { why(k, b.dataset.wt); const a = body.querySelector('[data-wt][aria-pressed="true"]'); if (a) a.focus(); }; });
+    body.querySelectorAll('[data-wp]').forEach(b => { b.onclick = () => {
+      if (!window.akPeek || !window.akPeek(b.dataset.wp)) return;
+      const bk = document.createElement('button'); bk.type = 'button'; bk.className = 'wy-b'; bk.textContent = '← ' + T(x.t); bk.onclick = () => why(k, sty);
+      const w = document.createElement('div'); w.className = 'wy'; w.appendChild(bk); body.prepend(w); pk.querySelector('.pk-panel').scrollTop = 0; bk.focus();
+    }; });
+    const panel = pk.querySelector('.pk-panel'); panel.scrollTop = 0; panel.setAttribute('aria-label', T(x.t));
+    if (!pk.classList.contains('on')) { pk.classList.add('on'); pk.querySelector('.pk-x').focus({ preventScroll: true }); }
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#v-mx-pat [data-why]'); if (!b || b.disabled) return;
+    opener = b; why(b.dataset.why, b.dataset.sty || '');
+    const pk = document.getElementById('pk'), mo = new MutationObserver(() => { if (pk.classList.contains('on')) return; mo.disconnect(); pk.querySelector('.pk-panel').setAttribute('aria-label', 'Player preview'); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); }); mo.observe(pk, { attributes: true, attributeFilter: ['class'] }); });
+  /* how each player type left, and a slot for what could keep them */
+  function plan(q, X) {
+    const T = x => L(x[0], x[1]), all = KINDS.flatMap(x => X.K[x.k].rows), rest = all.filter(r => !STYLES.some(t => t[0] === r.p.sty)).length;
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    q.innerHTML = '<div class="card-top"><h2 class="title">' + L('Keeping each player type', '유형별 이탈 방지 제안') + '</h2></div><p class="mxp-cap">'
+      + L('How Churned players of each type left, from the groups above.' + (rest ? ' ' + rest + ' with no clear type left out.' : '') + ' Click a reason to see why.', '위 추정 이유를 유형별로 나눔.' + (rest ? ' 유형이 뚜렷하지 않은 ' + rest + '명 제외.' : '') + ' 이유를 누르면 분류 근거가 열림.') + '</p><div class="mxp-g">'
+      + STYLES.map(([k, en, kr, col]) => {
+        const ns = KINDS.map(x => X.K[x.k].rows.filter(r => r.p.sty === k).length), n = ns.reduce((a, b) => a + b, 0), mx = Math.max(...ns), P = PLAN[k] || [];
+        return '<div class="mxp-k"><div class="mxp-h"><i style="background:' + col + '"></i>' + L(en, kr) + '<span>' + n + L(n === 1 ? ' player' : ' players', '명') + '</span></div>'
+          + KINDS.map((x, i) => '<button type="button" class="mxp-r' + (n && ns[i] === mx ? ' top' : '') + '" data-why="' + x.k + '" data-sty="' + k + '"' + (ns[i] ? '' : ' disabled') + '><span>' + T(x.t) + '</span><u><i style="width:' + (n ? ns[i] / n * 100 : 0).toFixed(1) + '%"></i></u><b>' + ns[i] + '</b></button>').join('')
+          + '<div class="mxp-p' + (P.length ? '' : ' open') + '"><b>' + L('Suggestion', '제안') + '</b>' + (P.length ? '<ul>' + P.map(t => '<li>' + esc(T(t)) + '</li>').join('') + '</ul>' : L('To be added', '작성 예정')) + '</div></div>';
+      }).join('') + '</div>';
+  }
+  function row(r) {
+    const { p, ty } = r; let s = '';
+    for (let i = SHOW; i > 0; i--) {
+      const j = p.n - i; if (j < 0) { s += '<span></span>'; continue; }
+      const gap = j ? p.ix[j] - p.ix[j - 1] : 0, look = ty[j] === 'a' && j && p.v[j] < LOW * mean(p.v.slice(0, j)) ? 'w' : ty[j], t = TYPE[look];
+      const tip = '<b>' + p.id + ' · ' + md(p.ix[j]) + '</b><br>' + L(t[0], t[1]) + ' · ' + p.v[j] + L(' min', '분') + (gap > 1 ? '<br>' + L(gap + ' days after the visit before', '직전 접속 ' + gap + '일 뒤') : '');
+      s += '<span class="mxr-v" data-tip="' + tip.replace(/</g, '&lt;') + '">' + (gap >= BREAK ? '<em>' + gap + L('d', '일') + '</em>' : j && i < SHOW ? '<em class="ln"></em>' : '<em></em>') + '<i class="mxr-c ' + look + '"></i></span>';
+    }
+    return '<div class="mxr-r" data-id="' + p.id + '"><button type="button" data-player="' + p.id + '" style="--dot:' + akShape.col(r.j) + '">' + p.id + '</button>' + s + '</div>';
+  }
+  function draw(c, X) {
+    const $ = id => c.querySelector('#' + id), T = x => L(x[0], x[1]);
+    $('mxr-t').textContent = L('Last visits before leaving, and the likely reason', '이탈 직전 접속 흐름과 추정 이유');
+    $('mxr-cap').textContent = L(X.n + ' Churned players with 3+ visit days, grouped by how their visits ended.' + (X.few ? ' Another ' + X.few + ' left after 1 or 2 visits, too few to read a sequence.' : ''), '접속일 3일 이상 Churned ' + X.n + '명을 마지막 흐름으로 묶음.' + (X.few ? ' 1~2번 만에 떠난 ' + X.few + '명은 흐름을 읽기에 너무 짧아 제외.' : ''));
+    $('mxr-lg').innerHTML = ['a', 'w', 'i', 'b'].map(k => '<span><i class="mxr-c ' + k + '"></i>' + T(TYPE[k]) + '</span>').join('') + '<span><em>' + L('9d', '9일') + '</em>' + L('Break of 7+ days', '7일 이상 공백') + '</span>';
+    $('mxr-g').innerHTML = KINDS.map(x => {
+      const G = X.K[x.k], n = G.rows.length, all = n + G.other, r = all ? n / all : 0, x7 = r / X.base;
+      const vs = x7 >= 3 ? ['far above any visit', '전체 평균보다 훨씬 높음'] : x7 >= 1.5 ? ['above any visit', '전체 평균보다 높음'] : x7 > .67 ? ['about the same as any visit', '전체 평균과 비슷'] : ['below any visit', '전체 평균보다 낮음'];
+      return '<div class="mxr-k"><div class="mxr-h">' + (n ? '<button type="button" class="mxr-o" data-why="' + x.k + '">' + T(x.t) + '</button>' : T(x.t)) + '<span>' + n + L(n === 1 ? ' player' : ' players', '명') + '</span></div><div class="mxr-s">' + T(x.s) + '</div><div class="mxr-d">' + T(x.d) + '</div>'
+        + '<div class="mxr-e">' + (all ? '<div><span>' + L('Never came back after this', '이 흐름 뒤 복귀 안 함') + '</span><b>' + pc(r) + '</b></div><div class="mxr-b"><i style="width:' + (r * 100).toFixed(1) + '%"></i><u style="left:' + (X.base * 100).toFixed(1) + '%"></u></div><div>' + L(n + ' of ' + all + ' times', all + '번 중 ' + n + '번') + ' · ' + T(vs) + ' (' + pc(X.base) + ')' + '</div>' : '') + '</div>'
+        + '<div>' + (n ? '<div class="mxr-x"><span>' + L('5 visits before', '5번 전') + '</span><span>' + L('last visit', '마지막 접속') + '</span></div>' + G.rows.map(row).join('') : '<span class="mxr-no">' + L('Nobody in this period', '이 기간에는 없음') + '</span>') + '</div></div>';
+    }).join('');
+    const share = a => a.filter(Boolean).length / a.length, out = [];
+    const cmp = (a, b, en, kr) => { if (a.length < 10 || b.length < 10 || share(a) > share(b)) return; out.push(L(en, kr) + ' ' + L(pc(share(a)) + ' of last visits, ' + pc(share(b)) + ' of their earlier ones', '마지막 접속 ' + pc(share(a)) + ', 그 전 접속 ' + pc(share(b)))); };
+    cmp(X.dl, X.de, 'Died that day:', '그날 사망:');
+    cmp(X.ll, X.le, 'Played 5+ hours the visit before:', '직전 접속 5시간 이상:');
+    $('mxr-f').hidden = !out.length;
+    $('mxr-f').innerHTML = '<b>' + L('Not more common before leaving', '이탈 직전에 더 많지 않았던 것') + '</b> · ' + out.join(' · ') + (X.dl.length >= 10 ? '. ' + L('Deaths cover the ' + X.dl.length + ' players with a log for their last day.', '사망은 마지막 날 기록이 있는 ' + X.dl.length + '명 기준.') : '');
+  }
+  let sig = '', sel = '';
+  function tick() {
+    const sec = document.getElementById('v-mx-pat');
+    if (!sec || sec.hidden || !sec.offsetParent) return;
+    css();
+    const c = host(); if (!c) return;
+    const s = JSON.stringify([document.documentElement.lang, window.AKK && AKK.range, window.AKK_CR]);
+    if (s !== sig) {
+      let X; try { X = data(); } catch (e) { console.warn('leaving reasons', e); X = null; }
+      const q = document.getElementById('mxs-plan');
+      sig = s; sel = ''; c.hidden = q.hidden = !X; X0 = X; if (X) { draw(c, X); plan(q, X); }
+    }
+    const S = window.__AKSEL, ids = S && S.ids && S.ids.size ? S.ids : null, k = ids ? [...ids].join() : '-';
+    if (k !== sel) { sel = k; c.querySelectorAll('.mxr-r').forEach(r => r.classList.toggle('off', !!ids && !ids.has(r.dataset.id))); }
   }
   setInterval(tick, 600); (window.__akFast = window.__akFast || []).push(tick);
   tick();
