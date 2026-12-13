@@ -4753,7 +4753,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const ACT = { away: ['Away', '미접속', 'Send a come-back message or reward', '복귀 메시지·보상 보내 보기'], vo: ['Visit-only in a row', 'Visit-only 연속', 'Check what greets them right after login (quests, goals)', '접속 직후 할 일 안내 점검 (퀘스트·목표)'], drop: ['Playtime drop', '이용 시간 급감', 'Look at their last session for where they got stuck', '마지막 플레이 기록에서 막힌 곳 확인'] };
     const by = {}; rows.forEach(x => x.why.forEach(w => { (by[w[0]] = by[w[0]] || []).push(x.p.id); }));
     const ks = Object.keys(ACT).filter(k => by[k]);
-    wnSet($('wn-act'), ks.length ? '<div class="wn-ah">' + (K ? '검토해 볼 방안 <span>효과는 검증 전 가설</span>' : 'Things to try <span>untested ideas</span>') + '</div>' + ks.map(k => '<div class="wn-ar"><span class="wn-s ' + k + '">' + (K ? ACT[k][1] : ACT[k][0]) + '</span><span class="wn-ai">' + by[k].map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') + '</span><span class="wn-ad">→ ' + (K ? ACT[k][3] : ACT[k][2]) + '</span></div>').join('') : '');
+    wnSet($('wn-act'), ks.length ? '<div class="wn-ah">' + (K ? '검토해 볼 방안 <span>효과는 검증 전 가설</span>' : 'Things to try <span>untested ideas</span>') + '</div>' + ks.map(k => '<div class="wn-ar"><span class="wn-s ' + k + '">' + (K ? ACT[k][1] : ACT[k][0]) + '</span><span class="wn-ai">' + by[k].map(id => '<button type="button" class="mx-like" data-id="' + id + '">' + id + '</button>').join('') + '</span><span class="wn-ad">' + (K ? ACT[k][3] : ACT[k][2]) + '</span></div>').join('') : '');
   }
   new MutationObserver(() => { try { build(); } catch (e) {} }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   card.addEventListener('click', e => { const tr = e.target.closest('tr.go'); if (!tr) return; try { current = tr.dataset.id; renderPlayer(); go('player'); } catch (er) {} });
@@ -6531,9 +6531,9 @@ const RX = [
   [/^(\d+) visited · (\d+) had an engaged day$/, '$1명 접속 · Engaged day $2명'],
   [/^Only (\d+) of (\d+) Steady fighters left, against (\d+) of (\d+) builders\. Among engaged Regulars, (\d+)–(\d+)% left whatever the type\.$/, 'Steady 전투가는 $2명 중 $1명만 이탈, 건축가는 $4명 중 $3명. Engaged Regular는 유형과 관계없이 $5–$6% 이탈.'],
   [/^(\d+) of (\d+) explorers have an engagement rate under 30%, so they are outside the analysis\. The 30% bar filters out players who only look around\.$/, '탐험가 $2명 중 $1명은 Engagement rate 30% 미만이라 분석 대상 밖. 둘러보기만 하는 이용자를 30% 기준이 걸러냄.'],
-  [/^of (\d+) churned players were Drifters: in and out, then gone$/, '명은 Drifter · Churned $1명 중'], [/^(\d+) of (\d+) drifted in and out without really engaging, then left\.$/, 'Churned $2명 중 $1명은 거의 참여하지 않고 들락날락하다 떠남.'], [/^(\d+) drifted in and out$/, 'Drifter $1명'], [/^(\d+) Veterans and Sprinters$/, 'Veteran·Sprinter $1명'],
+  [/^of (\d+) churned players were Drifters: in and out, then gone$/, '명은 Drifter (Churned $1명 중)'], [/^(\d+) of (\d+) drifted in and out without really engaging, then left\.$/, 'Churned $2명 중 $1명은 거의 참여하지 않고 들락날락하다 떠남.'], [/^(\d+) drifted in and out$/, 'Drifter $1명'], [/^(\d+) Veterans and Sprinters$/, 'Veteran·Sprinter $1명'],
   [/^In the week of (\w+ \d+), fighters played$/, '$1 주 하루 플레이: 전투가'], [/^a day, builders$/, ', 건축가'],
-  [/^of (\d+) old churners are also churned under the new definition$/, '명은 새 기준에서도 Churned · 기존 이탈자 $1명 중'],
+  [/^of (\d+) old churners are also churned under the new definition$/, '명은 새 기준에서도 Churned (기존 이탈자 $1명 중)'],
   [/^(\d+) of (\d+) old churners are churned under the new definition too\. (\d+) of them play over 2,412 min and now sit in Steady \((.*)\)\.$/, '기존 이탈자 $2명 중 $1명은 새 기준에서도 Churned. 그중 $3명은 2,412분 초과라 Steady로 분류 ($4).'],
   [/^(\d+) of the (\d+) new churners were not in the old target, so the old view never saw them\. (\d+) more \((.*)\) were still remaining in the old view and left after Nov 16\.$/, '새 Churned $2명 중 $1명은 기존 대상 밖이라 기존 대시보드에 없던 이용자. 나머지 $3명($4)은 기존엔 잔류였다가 11/16 이후 이탈.'],
   [/^(\d+) churned · Nov 16 data$/, '$1명 이탈 · 11/16 데이터'],
@@ -6627,7 +6627,7 @@ const trTip = html => psEn(trTip0(html));
 const trTip0 = html => { const plain = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   for (const [p, k] of TIPS) if (plain.startsWith(p)) return typeof k === 'function' ? k(plain) : k;
   return html.split(/(<[^>]+>)/).map(seg => { if (seg.startsWith('<')) return seg; const t = tr(seg); if (t != null) return t; let o = seg; PH.forEach(([re, r]) => { o = o.replace(re, r); }); return o; }).join(''); };
-const orig = new WeakMap(), mine = new WeakMap();
+const orig = new WeakMap(), mine = new WeakMap(); window.__akTr = { orig, mine };
 const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
 const one = n => { if (window.__akTyping && window.__akTyping.has(n)) return; if (lang !== 'ko' || !n.parentNode || SKIP[n.parentNode.nodeName] || n.parentNode.closest('#lang-sw')) return; const v = n.nodeValue; if (mine.get(n) === v) return; const t = tr(v); if (t != null && t !== v) { orig.set(n, v); mine.set(n, t); n.nodeValue = t; } };
 const walk = root => { if (!root) return; if (root.nodeType === 3) return one(root); if (root.nodeType !== 1 || SKIP[root.nodeName]) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) one(t); };
@@ -8397,7 +8397,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       ['quick', () => 'Make the Strong Sporepod weaker, or place fewer of them, for players new to that stage.' + sporepod((n, all) => ' It caused ' + n + ' of these players’ ' + all + ' first-day deaths.'), () => '그 단계가 처음인 사람에게는 Strong Sporepod를 약하게 하거나 수를 줄이기.' + sporepod((n, all) => ' 이들의 첫날 사망 ' + all + '번 중 ' + n + '번이 이 몬스터.')]
     ],
     B: [
-      ['fade', 'Make more plant and wood quests, and let them lead into a build: gather it, build with it, unlock the next one.', '식물·나무 채집 퀘스트를 늘리고 건축으로 잇기: 모으기 → 그 재료로 짓기 → 다음 퀘스트 열림'],
+      ['fade', 'Make more plant and wood quests, and let them lead into a build: gather it, build with it, unlock the next one.', '식물·나무 채집 퀘스트를 늘리고 건축으로 잇기: 모으기, 그 재료로 짓기, 다음 퀘스트 열기'],
       ['fade', 'When a Builder finishes under half their usual quests, show a new building goal on the next visit, before they stop.', '완료 퀘스트가 평소의 절반 아래로 떨어지면, 그만두기 전에 다음 접속에서 새 건축 목표 보여 주기']
     ],
     X: [
@@ -8627,7 +8627,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (!c) {
       c = document.createElement('div'); c.className = 'card mx-card'; c.id = 'mxr-card'; c.setAttribute('data-notween', '');
       c.innerHTML = '<div class="card-top"><h2 class="title"><span id="mxr-t"></span><button class="info" type="button" id="mxr-i" aria-label="About this chart">i</button></h2><div class="mxr-lg" id="mxr-lg"></div></div><p class="mxr-cap" id="mxr-cap"></p><div class="mxr-g" id="mxr-g"></div><div class="mxr-f" id="mxr-f"></div>';
-      if (typeof bindTip === 'function') bindTip(c.querySelector('#mxr-i'), () => L(
+      const capLi = () => { const t = (c.querySelector('#mxr-cap') || {}).textContent || ''; return t ? '<ul class="tipul">' + t.split(/(?<=[.。])\s+/).map(s => s.replace(/[.。]\s*$/, '')).filter(Boolean).map(s => '<li>' + s + '</li>').join('') + '</ul><div class="tipgap"></div>' : ''; };
+      if (typeof bindTip === 'function') bindTip(c.querySelector('#mxr-i'), () => capLi() + L(
         '<ul class="tipul"><li>Group = how the visits ended (not why: nobody was asked)</li><li>Row = one Churned player with 3+ visit days, last visit on the right</li><li>Dot before the ID = churn type</li><li>Idle = 10+ min online, under 1 attack, block, craft, kill, dungeon or NPC action a minute</li><li>Quest counts left out (they rise while a player stands still)</li><li>Each player goes in the first group that fits, left to right</li><li>Short visit = under 30 min</li></ul><div class="tipgap"></div><ul class="tipul"><li>Never came back = of every time this ending showed up from the 3rd visit on, the share that was the last visit (Remaining included)</li><li>Black tick = the same share for any visit</li><li>Bar near the tick = common in normal play too</li></ul>',
         '<ul class="tipul"><li>그룹 = 접속이 끝난 모양 (떠난 이유를 직접 물은 결과 아님)</li><li>한 줄 = 접속일 3일 이상 Churned 1명, 오른쪽 끝이 마지막 접속</li><li>이름 앞 점 = 이탈 유형</li><li>방치 = 10분 이상 접속, 공격·블록·제작·처치·던전·NPC 행동 분당 1회 미만</li><li>퀘스트 수는 제외 (가만히 있어도 올라감)</li><li>왼쪽 그룹부터 처음 맞는 곳에 1번만 들어감</li><li>짧은 접속 = 30분 미만</li></ul><div class="tipgap"></div><ul class="tipul"><li>복귀 안 함 = 3번째 접속부터 이 흐름이 나온 전체 경우 중 마지막 접속이 된 비율 (Remaining 포함)</li><li>검은 눈금 = 아무 접속이나 골랐을 때의 같은 비율</li><li>막대가 눈금과 비슷하면 평소에도 흔한 흐름</li></ul>'));
       const g = c.querySelector('#mxr-g');
@@ -8845,7 +8846,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const chip = p => '<button type="button" class="mxm-p' + (W.on(p) ? ' on' : '') + '" data-player="' + p.id + '">' + p.id + '</button>';
     w.innerHTML = '<div class="card-top"><h2 class="title">' + L('When to reach out, and with what', '언제, 무엇을 줄지') + '</h2></div><p class="mxp-cap mxm-cap">' + L('The leaving pattern sets the timing, the player type sets the content. Pick one of each.', '이탈 패턴은 시점을, 행동 유형은 콘텐츠를 정함. 하나씩 고르면 메시지가 됨.') + '</p>'
       + '<div class="mxm-g"><div role="group" aria-label="' + L('When', '언제') + '"><h3>' + L('When · leaving pattern', '언제 · 이탈 패턴') + '</h3>' + when + '</div><div role="group" aria-label="' + L('What', '무엇을') + '"><h3>' + L('What · player type', '무엇을 · 행동 유형') + '</h3>' + what + '</div></div>'
-      + '<div class="mxm-r" aria-live="polite"><span>' + L(S[1], S[2]) + ' + ' + esc(akShape.name(PICK.j)) + L(' pattern', ' 패턴') + '</span><p>' + T(W.t) + ' → ' + T(OFFER[PICK.k]) + '</p><div>'
+      + '<div class="mxm-r" aria-live="polite"><span>' + L(S[1], S[2]) + ' + ' + esc(akShape.name(PICK.j)) + L(' pattern', ' 패턴') + '</span><p>' + T(W.t) + ', ' + T(OFFER[PICK.k]) + '</p><div>'
       + (who.length ? L('Remaining players who fit: ', '남은 사람 중 해당: ') + who.map(chip).join('') + '<small>' + L(now.length ? 'Filled = warning on now (' + now.length + ')' : 'No warning on now', now.length ? '채운 색 = 지금 경고 (' + now.length + '명)' : '지금 경고 없음') + '</small>' : L('No Remaining player fits this pair now.', '지금 남은 사람 중 해당 없음.')) + '</div></div>'
       + '<p class="mxp-n mxm-n">' + L('Patterns: the same ' + X.n + ' Churned players with 3+ visit days as above (' + G.map((g, j) => akShape.name(j) + ' ' + g.mem.length).join(', ') + '). Churn type in the sidebar counts only Engaged players, some with just 1 or 2 visits, so its numbers differ. Player types count every Churned player of the type. Remaining players get the nearest pattern. Anyone who leaves after 1 or 2 visits has no pattern yet, so the type’s content has to be there from the first visit. Rules and content are ideas to test.', '패턴: 위와 같은 접속일 3일 이상 Churned ' + X.n + '명 (' + G.map((g, j) => akShape.name(j) + ' ' + g.mem.length + '명').join(', ') + '). 사이드바의 Churn type은 Engaged만 세고 1~2번 접속한 사람도 일부 들어가 숫자가 다름. 행동 유형은 그 유형의 Churned 전체 기준. 남은 사람은 가장 가까운 패턴에 배정. 1~2번 만에 떠나면 패턴을 알 수 없으므로 유형별 콘텐츠는 첫 접속부터 필요. 규칙과 콘텐츠는 시험해 볼 아이디어.') + '</p>';
   }
@@ -10160,6 +10161,62 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     })).observe(r, { characterData: true, childList: true, subtree: true });
   });
   setTimeout(() => roots.forEach(seed), 1500);
+})();
+</script>
+<script>
+/* Fewer machine-looking separators: " · " between facts in headlines and key lines becomes a quiet divider,
+   and each ending block keeps only its title and numbers, with the flow and the note behind an ⓘ. */
+(function () {
+  const SEL = 'main.views h1, .ty-head, #mxr-card .mxr-e > div, .fd-s, .mm-pop, .dt-cr, .wn-h, #sg-panel .chip';
+  const HANGUL = /[가-힣]/;
+  const split = s => s.split(/\s+·\s+/);
+  function undot(el) {
+    const tr = window.__akTr, ko = document.documentElement.lang === 'ko';
+    [...el.childNodes].forEach(n => {
+      if (n.nodeType !== 3 || !/\s·\s/.test(n.nodeValue)) return;
+      const v = n.nodeValue; let en = null;
+      if (ko && tr) { if (tr.orig.has(n)) { if (tr.mine.get(n) !== v) return; en = split(tr.orig.get(n)); } else if (!HANGUL.test(v)) return; }
+      const parts = split(v); if (en && en.length !== parts.length) return;
+      const f = document.createDocumentFragment();
+      parts.forEach((t, i) => {
+        const tn = document.createTextNode(i === 0 ? t : t.trim());
+        if (en && tr) { tr.orig.set(tn, i === 0 ? en[i] : en[i].trim()); tr.mine.set(tn, tn.nodeValue); }
+        if (i === 0) { if (t) f.appendChild(tn); return; }
+        if (!t.trim()) return;
+        const s = document.createElement('span'); s.className = 'ak-pt'; s.appendChild(tn); f.appendChild(s);
+      });
+      n.replaceWith(f);
+    });
+  }
+  /* ending blocks: title + count + numbers on screen; the flow and the note move behind an ⓘ */
+  function blocks() {
+    document.querySelectorAll('#mxr-card .mxr-k').forEach(k => {
+      const h = k.querySelector('.mxr-h'), s = k.querySelector('.mxr-s'), d = k.querySelector('.mxr-d'); if (!h || (!s && !d)) return;
+      let b = h.querySelector('.ak-ki');
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'info ak-ki'; b.setAttribute('aria-label', 'About this ending'); b.textContent = 'i';
+        const t = h.firstElementChild || h.firstChild; if (t && t.nextSibling) h.insertBefore(b, t.nextSibling); else h.appendChild(b);
+        if (typeof bindTip === 'function') bindTip(b, () => '<ul class="tipul">' + [s, d].filter(Boolean).map(x => '<li>' + x.textContent.trim() + '</li>').join('') + '</ul>'); }
+    });
+  }
+  let raf = 0; const run = () => { raf = 0; try { document.querySelectorAll(SEL).forEach(undot); } catch (e) {} try { blocks(); } catch (e) {} };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(run); };
+  const root = document.querySelector('main.views');
+  if (root) new MutationObserver(ask).observe(root, { childList: true, subtree: true, characterData: true });
+  setInterval(ask, 1000); ask();
+  const st = document.createElement('style');
+  st.textContent = [
+    '.ak-pt { margin-left: .6em; padding-left: .6em; border-left: 1px solid #d5dbe4; }',
+    'h1 .ak-pt { border-left-color: #cfd6df; margin-left: .45em; padding-left: .45em; }',
+    '#mxr-card .mxr-s, #mxr-card .mxr-d { display: none !important; }',
+    '#mxr-card .mxr-h { justify-content: flex-start !important; align-items: center !important; }',
+    '#mxr-card .mxr-h > span:last-child { margin-left: auto; }',
+    '#mxr-card .mxr-h .ak-ki { flex: none; margin-left: 2px; }',
+    '#mxr-card .mxr-e { margin-top: 10px !important; }',
+    '#mxr-card .mxr-bar { justify-content: flex-end !important; margin: -2px 0 6px !important; }',
+    '#mxr-card .mxr-bar .mxr-cap { display: none !important; }',
+    '#mxr-card .card-top { padding-right: 0; }'
+  ].join('\n');
+  document.head.appendChild(st);
 })();
 </script>
 </body>
