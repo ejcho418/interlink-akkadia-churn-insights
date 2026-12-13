@@ -8167,11 +8167,30 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     { k: 'fade', t: ['Interest faded', '흥미가 식음'], s: ['Active visits → one weak last visit → gone', '활발한 접속 → 마지막에 약한 접속 → 이탈'], d: ['The last visit was idle or under half their usual playtime.', '마지막 접속이 방치 또는 평소의 절반 미만'] },
     { k: 'mid', t: ['Reason not visible', '이유가 보이지 않음'], s: ['Playing as usual → gone', '평소처럼 플레이 → 이탈'], d: ['Nothing in the game data changed, so the cause may be outside the game.', '게임 기록에 변화가 없어 게임 밖 이유일 수 있음'] }
   ];
-  /* Suggestions to keep each player type: write them here as ['English', '한국어'], one entry per suggestion. Empty = the card shows an open slot. */
+  /* Suggestions to keep each player type: [reason they answer, 'English', '한국어'], one entry per suggestion. Empty = the card shows an open slot. */
   const PLAN = {
-    F: [],
-    B: [],
-    X: []
+    F: [
+      ['back', 'After a break of 7+ days, hand them a new hunt right away: a monster or area they have not fought yet.', '7일 이상 쉬고 돌아오면 아직 안 잡아 본 몬스터·지역의 사냥 퀘스트를 바로 주기'],
+      ['fade', 'Offer dungeon and gun quests earlier, as the next step after hunting.', '사냥 다음 단계로 던전·총기 퀘스트를 더 일찍 열어 주기']
+    ],
+    B: [
+      ['fade', 'Make more plant and wood quests, and let them lead into a build: gather it, build with it, unlock the next one.', '식물·나무 채집 퀘스트를 늘리고 건축으로 잇기: 모으기 → 그 재료로 짓기 → 다음 퀘스트 열림'],
+      ['back', 'After a break of 7+ days, give a short flower or wood quest that pays out new blocks to build with.', '7일 이상 쉬고 돌아오면 새 건축 블록을 보상으로 주는 짧은 꽃·나무 채집 퀘스트 주기']
+    ],
+    X: [
+      ['never', 'Add exploring quests from the first visit: reach a new area, travel a distance, glide.', '첫 접속부터 탐험 퀘스트 추가: 새 지역 도착, 이동 거리, 활공'],
+      ['never', 'Turn flower gathering, the one they try most, into finding: pick a flower in an area they have not been to.', '가장 많이 해 본 꽃 채집을 찾기로 바꾸기: 안 가 본 지역에서 꽃 찾아오기']
+    ]
+  };
+  /* Favourite quests per type, from quest_changed in the game log (Oct 15 – Nov 22 and Nov 29), as counted in the "Akkadia 이탈 분석 v3" page.
+     n = players of the type online in that time, q = [group, most done, players who made progress on at least one]. Fixed: the date filter does not change it. */
+  const QUEST = {
+    F: { n: 31, q: [[['Monster hunting', '몬스터 사냥'], ['Rootwalker, relic battery', 'Rootwalker, Relic battery'], 27], [['Wood gathering', '나무 채집'], ['Oak, dark oak, birch', '참나무, 짙은 참나무, 자작나무'], 27], [['Ore gathering', '광석 채집'], ['Coal, iron, copper', '석탄, 철, 구리'], 26]],
+      s: ['Few got further: dungeon quests 42%, gun quests 16%.', '그다음 단계는 적음: 던전 42%, 총기 16%'] },
+    B: { n: 34, q: [[['Plant and flower gathering', '식물·꽃 채집'], ['Daisy, cornflower, short grass', '데이지, 수레국화, 짧은 풀'], 24], [['Wood gathering', '나무 채집'], ['Oak, birch, dark oak', '참나무, 자작나무, 짙은 참나무'], 22], [['Using crafting stations', '작업대 사용'], ['Workbench, furnace, brewing stand', '제작대, 화로, 양조대'], 18]],
+      s: ['No quest group we can name asks them to build.', '이름을 아는 퀘스트 중 건축을 시키는 것은 없음'] },
+    X: { n: 24, q: [[['Plant and flower gathering', '식물·꽃 채집'], ['Short grass, white tulip', '짧은 풀, 흰 튤립'], 7], [['Wood gathering', '나무 채집'], ['Oak, spruce', '참나무, 가문비나무'], 5]],
+      s: ['13 of 24 did no quest at all, and none tried the gliding quests.', '24명 중 13명은 퀘스트를 하나도 안 했고, 활공 퀘스트는 아무도 안 해 봄'] }
   };
   const STYLES = [['F', 'Fighter', '전투가', '#7C83D8'], ['B', 'Builder', '건축가', '#62B044'], ['X', 'Explorer', '탐험가', '#E07FAE']];
   const TYPE = { a: ['Played', '플레이'], w: ['Played, under half their usual time', '플레이, 평소의 절반 미만'], i: ['Online but idle', '접속만 하고 방치'], b: ['Under 10 min', '10분 미만'] };
@@ -8217,7 +8236,18 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxs-plan .mxp-cap { font-size: 12px; color: #687183; margin: -4px 0 14px; }',
       '#mxs-plan .mxp-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 28px; }',
       '@container (max-width: 760px) { #mxs-plan .mxp-g { grid-template-columns: minmax(0, 1fr); } }',
-      '#mxs-plan .mxp-k { display: flex; flex-direction: column; min-width: 0; }',
+      '#mxs-plan .mxp-k { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }',
+      '#mxs-plan .mxp-q { margin-top: 14px; padding-top: 12px; border-top: 1px solid #edf0f4; }',
+      '#mxs-plan .mxp-q > b { display: block; font-size: 12px; font-weight: 600; color: #343d4d; margin-bottom: 6px; }',
+      '#mxs-plan .mxp-f { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 34px; gap: 10px; align-items: center; padding: 3px 0; font-size: 12px; line-height: 1.4; color: #172033; }',
+      '#mxs-plan .mxp-f small { display: block; font-size: 11.5px; color: #687183; }',
+      '#mxs-plan .mxp-f u { display: block; height: 6px; border-radius: 3px; background: #edf0f4; text-decoration: none; overflow: hidden; }',
+      '#mxs-plan .mxp-f u i { display: block; height: 100%; border-radius: 3px; }',
+      '#mxs-plan .mxp-f b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }',
+      '#mxs-plan .mxp-q p { font-size: 12px; line-height: 1.5; color: #687183; margin: 6px 0 0; }',
+      '#mxs-plan .mxp-p div + div { margin-top: 10px; }',
+      '#mxs-plan .mxp-p div span { display: block; font-size: 11.5px; color: #56657a; }',
+      '#mxs-plan .mxp-n { font-size: 11.5px; line-height: 1.55; color: #687183; margin: 16px 0 0; }',
       '#mxs-plan .mxp-h { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: #172033; margin-bottom: 8px; }',
       '#mxs-plan .mxp-h i { width: 8px; height: 8px; border-radius: 50%; }',
       '#mxs-plan .mxp-h span { margin-left: auto; font-size: 12px; font-weight: 500; color: #687183; }',
@@ -8230,7 +8260,6 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxs-plan .mxp-p { flex: 1; margin-top: 12px; min-height: 92px; box-sizing: border-box; border-radius: 12px; padding: 12px 14px; background: #edf8fc; font-size: 12.5px; line-height: 1.6; color: #172033; }',
       '#mxs-plan .mxp-p.open { background: none; border: 1.5px dashed #cbd3de; color: #7b8595; }',
       '#mxs-plan .mxp-p b { display: block; font-size: 12px; font-weight: 600; color: #343d4d; margin-bottom: 3px; }',
-      '#mxs-plan .mxp-p ul { margin: 0; padding-left: 16px; list-style: disc; }',
       '#mxs-plan .mxp-r { width: calc(100% + 16px); margin: 0 -8px; padding: 2px 8px; border: 0; border-radius: 8px; background: none; font-family: inherit; text-align: left; box-sizing: border-box; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 20px 8px; transition: background .15s; }',
       '#mxs-plan .mxp-r:not(:disabled) { cursor: pointer; }',
       '#mxs-plan .mxp-r:not(:disabled):hover { background: #f1f4f8; }',
@@ -8372,11 +8401,14 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     q.innerHTML = '<div class="card-top"><h2 class="title">' + L('Keeping each player type', '유형별 이탈 방지 제안') + '</h2></div><p class="mxp-cap">'
       + L('How Churned players of each type left, from the groups above.' + (rest ? ' ' + rest + ' with no clear type left out.' : '') + ' Click a reason to see why.', '위 추정 이유를 유형별로 나눔.' + (rest ? ' 유형이 뚜렷하지 않은 ' + rest + '명 제외.' : '') + ' 이유를 누르면 분류 근거가 열림.') + '</p><div class="mxp-g">'
       + STYLES.map(([k, en, kr, col]) => {
-        const ns = KINDS.map(x => X.K[x.k].rows.filter(r => r.p.sty === k).length), n = ns.reduce((a, b) => a + b, 0), mx = Math.max(...ns), P = PLAN[k] || [];
-        return '<div class="mxp-k"><div class="mxp-h"><i style="background:' + col + '"></i>' + L(en, kr) + '<span>' + n + L(n === 1 ? ' player' : ' players', '명') + '</span></div>'
+        const ns = KINDS.map(x => X.K[x.k].rows.filter(r => r.p.sty === k).length), n = ns.reduce((a, b) => a + b, 0), mx = Math.max(...ns), P = PLAN[k] || [], Q = QUEST[k];
+        return '<div class="mxp-k"><div class="mxp-h"><i style="background:' + col + '"></i>' + L(en, kr) + '<span>' + n + L(n === 1 ? ' player' : ' players', '명') + '</span></div><div>'
           + KINDS.map((x, i) => '<button type="button" class="mxp-r' + (n && ns[i] === mx ? ' top' : '') + '" data-why="' + x.k + '" data-sty="' + k + '"' + (ns[i] ? '' : ' disabled') + '><span>' + T(x.t) + '</span><u><i style="width:' + (n ? ns[i] / n * 100 : 0).toFixed(1) + '%"></i></u><b>' + ns[i] + '</b></button>').join('')
-          + '<div class="mxp-p' + (P.length ? '' : ' open') + '"><b>' + L('Suggestion', '제안') + '</b>' + (P.length ? '<ul>' + P.map(t => '<li>' + esc(T(t)) + '</li>').join('') + '</ul>' : L('To be added', '작성 예정')) + '</div></div>';
-      }).join('') + '</div>';
+          + '</div><div class="mxp-q"><b>' + L('Favourite quests', '많이 하는 퀘스트') + '</b>'
+          + Q.q.map(([t, top, c]) => '<div class="mxp-f"><span>' + T(t) + '<small>' + T(top) + '</small></span><u><i style="width:' + pc(c / Q.n) + ';background:' + col + '"></i></u><b>' + pc(c / Q.n) + '</b></div>').join('') + '<p>' + T(Q.s) + '</p></div>'
+          + '<div class="mxp-p' + (P.length ? '' : ' open') + '"><b>' + L('Suggestion', '제안') + '</b>' + (P.length ? P.map(t => '<div><span>' + L('For: ', '이유: ') + T(KINDS.find(x => x.k === t[0]).t) + '</span>' + esc(L(t[1], t[2])) + '</div>').join('') : L('To be added', '작성 예정')) + '</div></div>';
+      }).join('') + '</div><p class="mxp-n">' + L('Quest % = players of the type, Churned and Remaining, who worked on at least one quest of that kind (Fighter ' + QUEST.F.n + ', Builder ' + QUEST.B.n + ', Explorer ' + QUEST.X.n + '). Log covers Oct 15 to Nov 22 and Nov 29, and does not follow the date filter. Daily and journey quests are left out because their names do not say what players do. Suggestions are ideas to test, not proven to keep players.',
+        '퀘스트 % = 그 유형 중 (Churned + Remaining) 해당 퀘스트를 하나라도 진행한 사람 비율 (전투가 ' + QUEST.F.n + '명, 건축가 ' + QUEST.B.n + '명, 탐험가 ' + QUEST.X.n + '명). 기록은 10/15~11/22와 11/29이며 날짜 필터를 따르지 않음. 일일·여정 퀘스트는 이름만으로 내용을 알 수 없어 제외. 제안은 시험해 볼 아이디어이며 효과가 확인된 것은 아님.') + '</p>';
   }
   function row(r) {
     const { p, ty } = r; let s = '';
