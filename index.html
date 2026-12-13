@@ -10164,53 +10164,28 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 })();
 </script>
 <script>
-/* Fewer machine-looking separators: " · " between facts in headlines and key lines becomes a quiet divider,
-   and each ending block keeps only its title and numbers, with the flow and the note behind an ⓘ. */
+/* Ending blocks: one callout line (bold flow · gray note) instead of a bold line plus a gray line. */
 (function () {
-  const SEL = 'main.views h1, .ty-head, #mxr-card .mxr-e > div, .fd-s, .mm-pop, .dt-cr, .wn-h, #sg-panel .chip';
-  const HANGUL = /[가-힣]/;
-  const split = s => s.split(/\s+·\s+/);
-  function undot(el) {
-    const tr = window.__akTr, ko = document.documentElement.lang === 'ko';
-    [...el.childNodes].forEach(n => {
-      if (n.nodeType !== 3 || !/\s·\s/.test(n.nodeValue)) return;
-      const v = n.nodeValue; let en = null;
-      if (ko && tr) { if (tr.orig.has(n)) { if (tr.mine.get(n) !== v) return; en = split(tr.orig.get(n)); } else if (!HANGUL.test(v)) return; }
-      const parts = split(v); if (en && en.length !== parts.length) return;
-      const f = document.createDocumentFragment();
-      parts.forEach((t, i) => {
-        const tn = document.createTextNode(i === 0 ? t : t.trim());
-        if (en && tr) { tr.orig.set(tn, i === 0 ? en[i] : en[i].trim()); tr.mine.set(tn, tn.nodeValue); }
-        if (i === 0) { if (t) f.appendChild(tn); return; }
-        if (!t.trim()) return;
-        const s = document.createElement('span'); s.className = 'ak-pt'; s.appendChild(tn); f.appendChild(s);
-      });
-      n.replaceWith(f);
-    });
-  }
-  /* ending blocks: title + count + numbers on screen; the flow and the note move behind an ⓘ */
+  /* ending blocks: the flow and its note read as one callout line, like the summary lines on Overview and Patch */
   function blocks() {
     document.querySelectorAll('#mxr-card .mxr-k').forEach(k => {
-      const h = k.querySelector('.mxr-h'), s = k.querySelector('.mxr-s'), d = k.querySelector('.mxr-d'); if (!h || (!s && !d)) return;
-      let b = h.querySelector('.ak-ki');
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'info ak-ki'; b.setAttribute('aria-label', 'About this ending'); b.textContent = 'i';
-        const t = h.firstElementChild || h.firstChild; if (t && t.nextSibling) h.insertBefore(b, t.nextSibling); else h.appendChild(b);
-        if (typeof bindTip === 'function') bindTip(b, () => '<ul class="tipul">' + [s, d].filter(Boolean).map(x => '<li>' + x.textContent.trim() + '</li>').join('') + '</ul>'); }
+      const s = k.querySelector('.mxr-s'), d = k.querySelector('.mxr-d'); if (!s || s.dataset.ak) return;
+      const b = document.createElement('b'); b.textContent = s.textContent.trim(); s.replaceChildren(b);
+      if (d && d.textContent.trim()) s.append(' · ' + d.textContent.trim());
+      s.dataset.ak = '1'; s.classList.add('ov-find');
     });
   }
-  let raf = 0; const run = () => { raf = 0; try { document.querySelectorAll(SEL).forEach(undot); } catch (e) {} try { blocks(); } catch (e) {} };
+  let raf = 0; const run = () => { raf = 0; try { blocks(); } catch (e) {} };
   const ask = () => { if (!raf) raf = requestAnimationFrame(run); };
   const root = document.querySelector('main.views');
   if (root) new MutationObserver(ask).observe(root, { childList: true, subtree: true, characterData: true });
   setInterval(ask, 1000); ask();
   const st = document.createElement('style');
   st.textContent = [
-    '.ak-pt { margin-left: .6em; padding-left: .6em; border-left: 1px solid #d5dbe4; }',
-    'h1 .ak-pt { border-left-color: #cfd6df; margin-left: .45em; padding-left: .45em; }',
-    '#mxr-card .mxr-s, #mxr-card .mxr-d { display: none !important; }',
+    '#mxr-card .mxr-d { display: none !important; }',
+    '#mxr-card .mxr-s.ov-find { margin: 8px 0 0 !important; font-weight: 400 !important; font-size: 12px !important; line-height: 1.5 !important; }',
     '#mxr-card .mxr-h { justify-content: flex-start !important; align-items: center !important; }',
     '#mxr-card .mxr-h > span:last-child { margin-left: auto; }',
-    '#mxr-card .mxr-h .ak-ki { flex: none; margin-left: 2px; }',
     '#mxr-card .mxr-e { margin-top: 10px !important; }',
     '#mxr-card .mxr-bar { justify-content: flex-end !important; margin: -2px 0 6px !important; }',
     '#mxr-card .mxr-bar .mxr-cap { display: none !important; }',
