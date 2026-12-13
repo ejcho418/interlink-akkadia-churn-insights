@@ -60,6 +60,10 @@ window.akShape = (function () {
     desc: function (j) { var d = (rank()[j] || {}).desc; return d ? d[ko() ? 1 : 0] : ''; } };
 })();
 </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { (window.__akFast || []).forEach(f => { try { f(); } catch (e) {} }); } catch (e) {} requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ak-ready'))); }, 150));
+setTimeout(() => document.documentElement.classList.add('ak-ready'), 5000);
+</script>
 <script>window.akW = function (e, b, f) { if (typeof e === 'string') e = document.getElementById(e); var w = e && e.getBoundingClientRect ? e.getBoundingClientRect().width : 0; if (!w) { var mv = document.querySelector('main.views'); w = mv && mv.clientWidth ? mv.clientWidth * (f || 0.97) : 0; } return w > b ? Math.round(w) : b; };</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -130,6 +134,9 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .view { display: flex; grid-area: 1 / 1; flex-direction: column; gap: 14px; }
 .view[hidden] { display: none; }
 .views { position: relative; }
+/* first load: the raw page (before the later scripts rearrange it) stays hidden, then fades in once everything is in place */
+html:not(.ak-ready) main.views > .view { opacity: 0; }
+html.ak-ready main.views > .view { transition: opacity .25s ease; }
 .view-skeleton { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .view-skeleton[hidden] { display: none; }
 .views[aria-busy="true"] > .view { visibility: hidden; }
@@ -446,7 +453,7 @@ button.lg[aria-pressed="false"] { opacity: .4; }
 #pk .pk-bg { position: absolute; inset: 0; background: rgba(23,32,51,.16); opacity: 0; transition: opacity .28s ease; }
 #pk .pk-panel { position: absolute; top: 16px; right: 16px; max-height: calc(100vh - 32px); width: 380px; max-width: calc(100vw - 32px); background: #fff; border-radius: 18px; box-shadow: 0 18px 50px rgba(23,32,51,.18); padding: 22px 24px; overflow: auto; opacity: 0; transform: translateX(18px); transition: opacity .28s ease, transform .32s cubic-bezier(.2,.7,.2,1); }
 #pk.on { pointer-events: auto; } #pk.on .pk-bg { opacity: 1; } #pk.on .pk-panel { opacity: 1; transform: none; }
-.pk-x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #f1f4f8; font-size: 18px; line-height: 1; cursor: pointer; color: var(--ink); }
+.pk-x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: #f1f4f8; font-size: 18px; line-height: 1; cursor: pointer; color: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0 0 2px; }
 .pk-x:hover { background: #e6ebf2; }
 .pk-id { font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
 .pk-seg { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #42526d; margin-top: 2px; }
@@ -8482,7 +8489,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#pk .wy-t button:disabled { opacity: .45; cursor: default; }',
       '#pk .wy-c { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.5; color: #687183; }',
       '#pk .wy-c li { display: grid; grid-template-columns: 34px minmax(0, 1fr); padding: 4px 0; }',
-      '#pk .wy-c b { font-weight: 600; } #pk .wy-c li.y { color: #172033; font-weight: 600; } #pk .wy-c li.y b { color: #1b7fa6; }',
+      '#pk .wy-c b { font-weight: 700; font-size: 10px; letter-spacing: .04em; justify-self: start; align-self: start; margin-top: 2px; padding: 1px 6px; border-radius: 999px; background: #f1f4f8; color: #8a93a3; } #pk .wy-c li.y { color: #172033; font-weight: 600; } #pk .wy-c li.y b { color: #1b7fa6; background: #eaf7fc; }',
+      '#pk .wy-c li { grid-template-columns: 44px minmax(0, 1fr) !important; }',
+      '#pk .wy-t button { display: inline-flex; align-items: center; gap: 6px; }',
+      '#pk .wy-t button i { width: 7px; height: 7px; border-radius: 50%; flex: none; }',
+      '#pk .wy-u { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.55; color: #343d4d; display: flex; flex-direction: column; gap: 2px; }',
       '#pk .wy-m { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }',
       '#pk .wy-m th { font-weight: 500; color: #8a93a3; text-align: right; padding: 0 0 5px; } #pk .wy-m td { padding: 5px 0; border-top: 1px solid #eef1f5; text-align: right; color: #172033; font-weight: 600; }',
       '#pk .wy-m th:first-child, #pk .wy-m td:first-child { text-align: left; } #pk .wy-m td:first-child { font-weight: 400; color: #4b5565; }',
@@ -8577,18 +8588,20 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     return L('Last visit <b>' + mins(e.last) + '</b>', '마지막 접속 <b>' + mins(e.last) + '</b>') + vs + L(', ' + r1(e.rate) + ' actions a minute', ', 분당 행동 ' + r1(e.rate) + '회');
   }
   let X0 = null, opener = null;
+  const bul = s => '<ul class="wy-u">' + s.split(/(?<=[.。])\s+/).map(x => x.replace(/[.。]\s*$/, '').trim()).filter(Boolean).map(x => '<li>' + x + '</li>').join('') + '</ul>';
+  const STC = { F: '#7C83D8', B: '#62B044', X: '#E07FAE' };
   function why(k, sty) {
     const pk = document.getElementById('pk'), body = document.getElementById('pk-body'); if (!pk || !body || !X0 || !X0.K[k]) return;
     const x = KINDS.find(q => q.k === k), G = X0.K[k], rows = sty ? G.rows.filter(r => r.p.sty === sty) : G.rows, n = rows.length, T = q => L(q[0], q[1]);
     const all = G.rows.length + G.other, rate = G.rows.length / all, ratio = rate / X0.base, at = CHECKS.findIndex(c => c[0] === k);
     const tabs = [['', L('All', '전체'), G.rows.length]].concat(STYLES.map(s => [s[0], L(s[1], s[2]), G.rows.filter(r => r.p.sty === s[0]).length]));
-    const checks = CHECKS.slice(0, at < 0 ? 3 : at + 1).map((c, i) => '<li class="' + (i === at ? 'y' : '') + '"><b>' + (i === at ? L('Yes', '예') : L('No', '아니요')) + '</b><span>' + L(c[1], c[2]) + '</span></li>').join('') + (at < 0 ? '<li class="y"><b>→</b><span>' + L('None fit: they played as usual until the end', '해당 없음: 끝까지 평소처럼 플레이') + '</span></li>' : '');
+    const checks = CHECKS.slice(0, at < 0 ? 3 : at + 1).map((c, i) => '<li class="' + (i === at ? 'y' : '') + '"><b>' + (i === at ? 'YES' : 'NO') + '</b><span>' + L(c[1], c[2]) + '</span></li>').join('') + (at < 0 ? '<li class="y"><b>→</b><span>' + L('None fit: they played as usual until the end', '해당 없음: 끝까지 평소처럼 플레이') + '</span></li>' : '');
     const line = (t, f, g) => '<tr><td>' + t + '</td><td>' + f(med(rows.map(r => r.e[g[0]]))) + '</td><td>' + f(med(rows.map(r => r.e[g[1]]))) + '</td></tr>';
     const sure = ratio >= 3 ? L('A strong clue.', '강한 단서입니다.') : ratio >= 1.5 ? L('A moderate clue.', '중간 정도의 단서입니다.') : ratio > .67 ? L('A weak clue: players who keep playing have visits like this just as often.', '약한 단서입니다. 계속 플레이하는 사람에게도 이런 접속이 비슷하게 나옵니다.') : L('Not a clue: most visits look like this and players come back.', '단서가 아닙니다. 대부분의 접속이 이렇고 다시 돌아옵니다.');
-    body.innerHTML = '<div class="wy" data-notween><h3>' + T(x.t) + '</h3><div class="wy-t">' + tabs.map(t => '<button type="button" data-wt="' + t[0] + '" aria-pressed="' + (t[0] === (sty || '')) + '"' + (t[2] ? '' : ' disabled') + '>' + t[1] + ' ' + t[2] + '</button>').join('') + '</div>'
+    body.innerHTML = '<div class="wy" data-notween><h3>' + T(x.t) + '</h3><div class="wy-t">' + tabs.map(t => '<button type="button" data-wt="' + t[0] + '" aria-pressed="' + (t[0] === (sty || '')) + '"' + (t[2] ? '' : ' disabled') + '>' + (STC[t[0]] ? '<i style="background:' + STC[t[0]] + '"></i>' : '') + t[1] + ' ' + t[2] + '</button>').join('') + '</div>'
       + '<h4>' + L('Why they are in this group', '이 그룹으로 분류한 기준') + '</h4><ul class="wy-c">' + checks + '</ul>'
       + '<h4>' + L('What changed on the last visit', '마지막 접속에서 달라진 점') + '</h4><table class="wy-m"><tr><th>' + L('Median of ' + n, n + '명 중앙값') + '</th><th>' + L('Usual', '평소') + '</th><th>' + L('Last visit', '마지막 접속') + '</th></tr>' + line(L('Playtime', '플레이 시간'), mins, ['usual', 'last']) + line(L('Actions a minute', '분당 행동'), r1, ['rate0', 'rate']) + '</table>'
-      + '<h4>' + L('How sure is this?', '얼마나 확실한가요?') + '</h4><p>' + sure + ' ' + L('After this ending, ' + G.rows.length + ' of ' + all + ' times (' + pc(rate) + ') the player never came back. For any visit it is ' + pc(X0.base) + '. All types together.', '이 흐름이 나온 ' + all + '번 중 ' + G.rows.length + '번(' + pc(rate) + ') 복귀하지 않음. 전체 접속 평균은 ' + pc(X0.base) + '. 모든 유형 합산 기준.') + '</p>'
+      + '<h4>' + L('How sure is this?', '얼마나 확실한가요?') + '</h4>' + bul(sure + ' ' + L('After this ending, ' + G.rows.length + ' of ' + all + ' times (' + pc(rate) + ') the player never came back. For any visit it is ' + pc(X0.base) + '. All types together.', '이 흐름이 나온 ' + all + '번 중 ' + G.rows.length + '번(' + pc(rate) + ') 복귀하지 않음. 전체 접속 평균은 ' + pc(X0.base) + '. 모든 유형 합산 기준.'))
       + '<h4>' + L('Player by player', '이용자별 근거') + '</h4>' + rows.map(r => '<button type="button" class="wy-p" data-wp="' + r.p.id + '"><b>' + r.p.id + '</b><span>' + because(k, r.e) + '</span></button>').join('') + '</div>';
     body.querySelectorAll('[data-wt]').forEach(b => { b.onclick = () => { why(k, b.dataset.wt); const a = body.querySelector('[data-wt][aria-pressed="true"]'); if (a) a.focus(); }; });
     body.querySelectorAll('[data-wp]').forEach(b => { b.onclick = () => {
@@ -9603,10 +9616,21 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#mxr-card .mxr-k.ak-open .mxr-r.ak-more { display: grid; }',
     '#mxs-plan:not(.ak-open) .mxp-q { display: none; }',
     '#mxs-plan .ak-fold-b.pl { margin: 6px 0 4px !important; }',
+    /* evidence: square joins between bars (the track keeps the round ends), more air between questions, headline on its own line */
+    '#mxs-plan .mxp-f u i, #mxs-plan .mxp-r u i { border-radius: 0 !important; }',
+    '#mxs-plan .mxp-w i { border-radius: 0 !important; } #mxs-plan .mxp-w i:first-child { border-radius: 2px 0 0 2px !important; } #mxs-plan .mxp-w i:last-child { border-radius: 0 2px 2px 0 !important; }',
+    '#mxs-plan .mxp-q { margin-top: 22px !important; padding-top: 16px !important; }',
+    '#mxs-plan .mxp-q > b { font-size: 13px !important; margin-bottom: 10px !important; }',
+    '#mxs-plan .mxp-q > b small { margin-top: 3px !important; }',
+    '#mxs-plan .mxp-f { padding: 4px 0 !important; }',
+    '#mxs-plan .mxp-q p { font-size: 11.5px !important; margin-top: 10px !important; }',
+    '#mxs-plan .mxp-q p { line-height: 1.6 !important; }',
     /* Suggestions: lighter text, side facts behind ⓘ, player chips in the house style, picks change smoothly */
     '#mxs-mix .mxm-o small, #mxs-mix .mxm-n, #mxs-plan > .mxp-n { display: none !important; }',
     '#mxs-mix .mxm-o { transition: background .25s ease, box-shadow .25s ease !important; }',
-    '#mxs-mix .ak-oi { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; font-size: 9.5px; font-weight: 700; color: #8a93a3; box-shadow: inset 0 0 0 1px #cbd3de; margin-left: 2px; font-style: normal; cursor: help; }',
+    /* same look as every other ⓘ */
+    '#mxs-mix .mxm-o b span.ak-oi { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%; border: 1px solid #cdd5df; background: #fff; color: #8290a2; font-size: 10px; font-weight: 500; font-style: normal; margin-left: 1px; cursor: help; flex: none; }',
+    '#mxs-mix .ak-oi:hover { border-color: #9fd8ec; color: #1b7fa6; }',
     '#mxs-mix .mxm-p { font: inherit !important; font-size: 11.5px !important; font-weight: 500 !important; min-height: 0 !important; padding: 3px 9px !important; border-radius: 999px !important; border: 1px solid #e0e4eb !important; box-shadow: none !important; background: #fff !important; color: #5b6577 !important; transition: border-color .15s, background .2s, color .2s; }',
     '#mxs-mix .mxm-p:hover { border-color: #9fd8ec !important; color: #172033 !important; }',
     '#mxs-mix .mxm-p.on { background: #fde7e9 !important; border-color: #f5c2c7 !important; color: #c23845 !important; font-weight: 600 !important; }',
@@ -9662,13 +9686,35 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       if (sec.lastElementChild !== n) sec.appendChild(n);
     });
   }
+  /* grow or shrink a card smoothly around a change (fold buttons) */
+  function glide(card, change) {
+    if (!card) { change(); return; }
+    const from = card.offsetHeight; change(); card.style.height = 'auto'; const to = card.offsetHeight;
+    if (Math.abs(to - from) < 2) { card.style.height = ''; return; }
+    card.style.overflow = 'hidden'; card.style.transition = 'none'; card.style.height = from + 'px'; void card.offsetHeight;
+    card.style.transition = 'height .38s cubic-bezier(.2,.7,.2,1)'; card.style.height = to + 'px';
+    clearTimeout(card.__gl); card.__gl = setTimeout(() => { card.style.height = card.style.overflow = card.style.transition = ''; }, 420);
+  }
+  /* side panel: its height follows new content smoothly */
+  function panelGlide() {
+    const pk = document.getElementById('pk'), body = document.getElementById('pk-body'); if (!pk || !body || body.__gl) return; body.__gl = 1;
+    const panel = body.closest('.pk-panel'); let last = panel.offsetHeight, busy = false;
+    new ResizeObserver(() => { if (!busy) last = panel.offsetHeight; }).observe(panel);
+    new MutationObserver(() => {
+      if (!pk.classList.contains('on') || +getComputedStyle(panel).opacity < .9) { requestAnimationFrame(() => { last = panel.offsetHeight; }); return; }
+      const from = last; panel.style.height = 'auto'; const to = panel.offsetHeight; if (Math.abs(to - from) < 2) { panel.style.height = ''; return; }
+      busy = true; const tr = panel.style.transition; panel.style.transition = 'none'; panel.style.height = from + 'px'; void panel.offsetHeight;
+      panel.style.transition = 'height .34s cubic-bezier(.2,.7,.2,1), opacity .28s ease, transform .28s ease'; panel.style.height = to + 'px';
+      clearTimeout(panel.__gl); panel.__gl = setTimeout(() => { panel.style.height = ''; panel.style.transition = tr; busy = false; last = panel.offsetHeight; }, 380);
+    }).observe(body, { childList: true, subtree: true });
+  }
   function fold() {
     const r = document.getElementById('mxr-card');
     if (r) r.querySelectorAll('.mxr-k').forEach(k => {
       const rows = [...k.querySelectorAll('.mxr-r')]; if (rows.length <= 5) { const ob = k.querySelector('.ak-fold-b'); if (ob) ob.remove(); return; }
       rows.forEach((x, i) => x.classList.toggle('ak-more', i >= 5));
       let b = k.querySelector('.ak-fold-b');
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b'; b.addEventListener('click', () => { k.classList.toggle('ak-open'); fold(); }); }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b'; b.addEventListener('click', () => glide(document.getElementById('mxr-card'), () => { k.classList.toggle('ak-open'); fold(); })); }
       const t = (k.classList.contains('ak-open') ? L('Show less', '접기') + '<span>▴</span>' : L('Show all', '전체 보기') + '<span>▾</span>');
       if (b.innerHTML !== t) b.innerHTML = t;
       const box = rows[rows.length - 1].parentElement; if (box && box.lastElementChild !== b) box.appendChild(b);
@@ -9676,7 +9722,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const q = document.getElementById('mxs-plan');
     if (q && q.querySelector('.mxp-q')) {
       let b = q.querySelector('.ak-fold-b.pl');
-      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b pl'; b.addEventListener('click', () => { q.classList.toggle('ak-open'); fold(); }); }
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'pk-more ak-fold-b pl'; b.addEventListener('click', () => glide(q, () => { q.classList.toggle('ak-open'); fold(); })); }
       const t = q.classList.contains('ak-open') ? L('Hide the evidence', '근거 접기') + '<span>▴</span>' : L('Show the evidence', '근거 보기') + '<span>▾</span>';
       if (b.innerHTML !== t) b.innerHTML = t;
       const cap = q.querySelector('.mxp-cap'); if (cap && cap.nextElementSibling !== b) cap.after(b);
@@ -9695,7 +9741,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (mx) {
       infoFrom(mx, '.mxm-n');
       mx.querySelectorAll('.mxm-o').forEach(o => { const sm = o.querySelector('small'), b = o.querySelector('b'); if (!sm || !b) return;
-        let i = b.querySelector('.ak-oi'); if (!i) { i = document.createElement('i'); i.className = 'ak-oi'; i.textContent = 'i'; b.appendChild(i); if (typeof bindTip === 'function') bindTip(i, () => i.__t || ''); i.addEventListener('click', e => e.stopPropagation()); }
+        let i = b.querySelector('.ak-oi'); if (!i) { i = document.createElement('span'); i.className = 'ak-oi'; i.textContent = 'i'; b.appendChild(i); if (typeof bindTip === 'function') bindTip(i, () => i.__t || ''); i.addEventListener('click', e => e.stopPropagation()); }
         i.__t = '<ul class="tipul">' + sm.textContent.trim().split(/(?<=[.。])\s+/).map(s => s.replace(/[.。]\s*$/, '')).filter(Boolean).map(s => '<li>' + s + '</li>').join('') + '</ul>'; });
     }
     const pl = document.getElementById('mxs-plan');
@@ -9716,7 +9762,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       let b = t.querySelector('.ak-ci');
       if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'info ak-ci'; b.setAttribute('aria-label', 'About this card'); b.textContent = 'i'; t.appendChild(b); if (typeof bindTip === 'function') bindTip(b, () => '<ul class="tipul">' + (ko() ? k : en).map(x => '<li>' + x + '</li>').join('') + '</ul>'); } });
   }
-  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} try { staticInfo(); } catch (e) {} }
+  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} try { staticInfo(); } catch (e) {} try { panelGlide(); } catch (e) {} }
   new MutationObserver(() => tick()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   addEventListener('hashchange', () => { tick(); setTimeout(tick, 80); });
