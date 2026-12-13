@@ -8445,10 +8445,18 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       g.addEventListener('mousemove', e => { const v = e.target.closest('[data-tip]'); if (!v) { if (typeof hideTip === 'function') hideTip(); return; } if (typeof showTip === 'function') showTip({ currentTarget: v, clientX: e.clientX, clientY: e.clientY }, v.dataset.tip); });
       g.addEventListener('mouseleave', () => { if (typeof hideTip === 'function') hideTip(); });
     }
-    if (map.nextElementSibling !== c) map.after(c);
+    /* order (team 12/13): pattern (map → flow → what differs) → how visits ended (signal) → churn signals by type → suggestions */
+    const anchor = document.getElementById('mxq-card') || map;
+    if (anchor.nextElementSibling !== c) anchor.after(c);
     let q = document.getElementById('mxs-plan');
     if (!q) { q = document.createElement('div'); q.className = 'card mx-card'; q.id = 'mxs-plan'; q.setAttribute('data-notween', ''); }
-    if (c.nextElementSibling !== q) c.after(q);
+    const segv = document.getElementById('v-segments'), merged = document.body.classList.contains('ak-merge') && segv;
+    let hs = document.getElementById('ak-sec-act');
+    if (!hs) { hs = document.createElement('div'); hs.className = 'ov-sec'; hs.id = 'ak-sec-act'; }
+    const hh = '<b>' + L('Suggestions', '검토해 볼 방안') + '</b><span>' + L('when to reach out, and with what', '언제, 무엇을 줄지') + '</span>';
+    if (hs.innerHTML !== hh) hs.innerHTML = hh;
+    if (merged) { if (hs.parentElement !== segv || q.previousElementSibling !== hs || segv.lastElementChild !== (document.getElementById('mxs-mix') || q)) { segv.appendChild(hs); segv.appendChild(q); } }
+    else if (c.nextElementSibling !== hs) { c.after(hs); hs.after(q); }
     let w = document.getElementById('mxs-mix');
     if (!w) {
       w = document.createElement('div'); w.className = 'card mx-card'; w.id = 'mxs-mix'; w.setAttribute('data-notween', '');
