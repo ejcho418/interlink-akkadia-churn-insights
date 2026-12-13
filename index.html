@@ -3316,7 +3316,7 @@ if (typeof setPeriod === 'function') {
     const out = _sp.apply(this, arguments);
     try { if (typeof renderCriteria === 'function') renderCriteria(); } catch (e) {}
     try { document.querySelectorAll('#sb-segs .seg-btn').forEach(b => { const n = b.querySelector('.n'); if (n && SEG[b.dataset.seg]) n.textContent = SEG[b.dataset.seg].count; }); } catch (e) {}
-    try { document.querySelectorAll('h2.title').forEach(h => { const t = h.firstChild; if (t && t.nodeType === 3 && /All \d+ players on two measures/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/\d+/, D.summary.total); }); } catch (e) {}
+    try { document.querySelectorAll('h2.title').forEach(h => { const t = h.firstChild; if (t && t.nodeType === 3 && /All \d+ players on two measures|전체 \d+명 분포/.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/\d+/, D.summary.total); }); } catch (e) {}
     window.dispatchEvent(new Event('akk:data'));
     return out;
   };
@@ -4929,7 +4929,7 @@ function relabel() {
     if (h1) { [...h1.childNodes].forEach(n => { if (n !== em) n.remove(); }); h1.appendChild(document.createTextNode(K ? '명의 접속 기록' : ' players')); }
     const all = box.querySelector('[data-plf="all"]');
     if (all && all.firstChild && all.firstChild.nodeType === 3) all.firstChild.textContent = (K ? '전체' : 'All') + ' ';
-    const SO = { last: ['Last visit, earliest first', '마지막 접속 이른순'], recent: ['Last visit, latest first', '마지막 접속 최근순'], first: ['First visit', '첫 접속순'], visits: ['Most visit days', '접속일 많은순'], total: ['Most playtime', '이용 시간 많은순'], type: ['Churn type', '이탈 유형순'], id: ['Player ID', 'ID순'] };
+    const SO = { last: ['Last visit, earliest first', '마지막 접속 이른순'], recent: ['Last visit, latest first', '마지막 접속 최근순'], first: ['First visit', '첫 접속순'], visits: ['Most visit days', '접속일 많은순'], total: ['Most playtime', '이용 시간 많은순'], type: ['Churn type', '이탈 유형순'], sty: ['Play style', '스타일순'], id: ['Player ID', 'ID순'] };
     const sel = box.querySelector('select[data-plsel]');
     if (sel) { sel.setAttribute('aria-label', K ? '정렬' : 'Sort'); [...sel.options].forEach(o => { const t = SO[o.value]; if (t) o.textContent = K ? t[1] : t[0]; }); const bt = sel.__akT; if (bt && sel.selectedOptions[0]) { const lb = bt.querySelector('span') || bt; if (lb.firstChild && lb.firstChild.nodeType === 3) lb.firstChild.textContent = sel.selectedOptions[0].textContent; } }
     const axr = box.querySelector('.pl-axr');
@@ -4938,7 +4938,7 @@ function relabel() {
   function build() {
   const box = document.getElementById('pl-list'), K = ko(); rows.clear();
   box.innerHTML = '<div class="vhead"><div><h1><em class="pl-n" data-v="0">0</em>' + (K ? '명의 접속 기록' : ' players') + '</h1></div></div>' +
-    '<div class="card pl-lcard"><div class="pl-top"><div class="dt-tabs pl-chips"><button type="button" data-plf="all">' + (K ? '전체' : 'All') + ' <b class="pl-c" data-k="all" data-v="0">0</b></button>' + KEYS.map(k => '<button type="button" data-plf="' + k + '" data-k="' + k + '"><i style="background:' + COL[k] + '"></i>' + TN[k] + ' <b class="pl-c" data-k="' + k + '" data-v="0">0</b></button>').join('') + '</div><label class="pl-sort"><select data-plsel aria-label="' + (K ? '정렬' : 'Sort') + '">' + [['last', 'Last visit, earliest first', '마지막 접속 이른순'], ['recent', 'Last visit, latest first', '마지막 접속 최근순'], ['first', 'First visit', '첫 접속순'], ['visits', 'Most visit days', '접속일 많은순'], ['total', 'Most playtime', '이용 시간 많은순'], ['type', 'Churn type', '이탈 유형순'], ['id', 'Player ID', 'ID순']].map(o => '<option value="' + o[0] + '"' + (o[0] === plSort ? ' selected' : '') + '>' + (K ? o[2] : o[1]) + '</option>').join('') + '</select></label><span class="pl-sel"></span></div>' +
+    '<div class="card pl-lcard"><div class="pl-top"><div class="dt-tabs pl-chips"><button type="button" data-plf="all">' + (K ? '전체' : 'All') + ' <b class="pl-c" data-k="all" data-v="0">0</b></button>' + KEYS.map(k => '<button type="button" data-plf="' + k + '" data-k="' + k + '"><i style="background:' + COL[k] + '"></i>' + TN[k] + ' <b class="pl-c" data-k="' + k + '" data-v="0">0</b></button>').join('') + '</div><label class="pl-sort"><select data-plsel aria-label="' + (K ? '정렬' : 'Sort') + '">' + [['last', 'Last visit, earliest first', '마지막 접속 이른순'], ['recent', 'Last visit, latest first', '마지막 접속 최근순'], ['first', 'First visit', '첫 접속순'], ['visits', 'Most visit days', '접속일 많은순'], ['total', 'Most playtime', '이용 시간 많은순'], ['type', 'Churn type', '이탈 유형순'], ['sty', 'Play style', '스타일순'], ['id', 'Player ID', 'ID순']].map(o => '<option value="' + o[0] + '"' + (o[0] === plSort ? ' selected' : '') + '>' + (K ? o[2] : o[1]) + '</option>').join('') + '</select></label><span class="pl-sel"></span></div>' +
     '<div class="pl-ax"><span></span><span class="pl-axs"></span><span class="pl-axr">' + (K ? '마지막 접속' : 'Last visit') + '</span></div><div class="pl-rows"></div>' +
     '<div class="pl-key"><span><i class="s"></i>' + (K ? '접속한 시간' : 'Time in game') + '</span><span><i class="d"></i>' + (K ? '사망' : 'Death') + '</span></div></div>';
   built = true;
@@ -6007,6 +6007,7 @@ try {
     if (k === 'first') return first(a) - first(b) || (a.L || 0) - (b.L || 0);
     if (k === 'visits') return vis(b) - vis(a);
     if (k === 'total') return tot(b) - tot(a);
+    if (k === 'sty') return (window.__akStyRank ? window.__akStyRank(a.id) - window.__akStyRank(b.id) : 0) || (a.L || 0) - (b.L || 0);
     if (k === 'type') { const O = 'FBACR', ia = O.indexOf(a.ty), ib = O.indexOf(b.ty); return ((ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib)) || (a.L || 0) - (b.L || 0); }
     return ((b.ch ? 1 : 0) - (a.ch ? 1 : 0)) || ((a.L || 0) - (b.L || 0));
   };
@@ -9022,6 +9023,9 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const PL = () => { const m = {}; ((window.akSelection || {}).players || []).forEach(p => { m[p.id] = p; }); return m; };
   const num = s => { const v = parseFloat(String(s || '').replace(/[^0-9.\-]/g, '')); return isNaN(v) ? null : v; };
   const cell = (r, i) => (r.children[i] || {}).textContent || '';
+  /* play style and churn type order for sorting lists: Fighter · Builder · Explorer, then Veteran · Sprinter · Drifter · Remaining */
+  window.__akStyRank = id => { const r = (window.periodAudienceRows || []).find(q => q.id === id); const i = ['전투가', '건축가', '탐험가'].indexOf(r && r.oldType); return i < 0 ? 9 : i; };
+  window.__akTypeRank = id => { const p = (typeof D !== 'undefined' ? (D.players || []).concat(D.superPlayers || []) : []).find(q => q.id === id); const t = p ? String(p.type).replace(/^X/, '') : ''; const i = ['F', 'B', 'A', 'S', 'Y'].indexOf(t); return i < 0 ? 9 : i; };
   const LISTS = [
     {
       name: 'dt', find: () => [...document.querySelectorAll('.dt-card .dt-grid')],
@@ -9036,6 +9040,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         ['first', 'First visit', '첫 접속순', (a, b, P) => (P[a.id] || {}).first - (P[b.id] || {}).first],
         ['visits', 'Most visit days', '접속일 많은순', (a, b, P) => (P[b.id] || {}).days - (P[a.id] || {}).days],
         ['total', 'Most playtime', '이용 시간 많은순', (a, b, P) => (P[b.id] || {}).total - (P[a.id] || {}).total],
+        ['sty', 'Play style', '스타일순', (a, b) => window.__akStyRank(a.id) - window.__akStyRank(b.id)],
+        ['type', 'Churn type', '이탈 유형순', (a, b) => window.__akTypeRank(a.id) - window.__akTypeRank(b.id)],
         ['id', 'ID', 'ID순', (a, b) => a.id.localeCompare(b.id)]
       ]
     },
@@ -9701,7 +9707,16 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       b = pl.querySelector('.card-top h2 .ak-ci'); if (b && cap && cap.__full) b.__t = cap.__full + ' ' + b.__t;
     }
   }
-  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} }
+  /* cards that had no ⓘ get one, as bullets */
+  const STATIC = [
+    ['#sg-panel > h2.title', ['The group picked in the tiles above or in the sidebar', 'Medians are for the selected period', 'Click a player chip to open their record'], ['위 카드나 사이드바에서 고른 그룹', '중앙값 = 선택한 기간 기준', '이용자 칩을 누르면 그 사람 기록']]
+  ];
+  function staticInfo() {
+    STATIC.forEach(([sel, en, k]) => { const t = document.querySelector(sel); if (!t || !t.offsetParent) return;
+      let b = t.querySelector('.ak-ci');
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'info ak-ci'; b.setAttribute('aria-label', 'About this card'); b.textContent = 'i'; t.appendChild(b); if (typeof bindTip === 'function') bindTip(b, () => '<ul class="tipul">' + (ko() ? k : en).map(x => '<li>' + x + '</li>').join('') + '</ul>'); } });
+  }
+  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} try { staticInfo(); } catch (e) {} }
   new MutationObserver(() => tick()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   addEventListener('hashchange', () => { tick(); setTimeout(tick, 80); });
