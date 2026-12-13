@@ -9803,7 +9803,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     col.querySelectorAll('.mxp-p > *').forEach((pp, i) => { if (!pp.querySelector('u, i[style]')) out.push(['s' + i, pp, pp.textContent]); });
     return out; };
   function evSnap(col) { const m = new Map();
-    evKeys(col).forEach(([k, e]) => { const b = e.querySelector(':scope > b'); m.set(k, { bars: [...e.querySelectorAll('u i')].map(i => ({ w: i.style.width || getComputedStyle(i).width, bg: getComputedStyle(i).backgroundColor })), num: b ? b.textContent : '' }); });
+    evKeys(col).forEach(([k, e]) => { const b = e.querySelector(':scope > b'); m.set(k, { bars: [...e.querySelectorAll('u i')].map(i => ({ w: i.style.width || getComputedStyle(i).width, bg: getComputedStyle(i).backgroundColor })), num: b ? b.textContent : '', ink: [e, ...e.querySelectorAll(':scope > span, :scope > b')].map(x => { const s = getComputedStyle(x); return { c: s.color, w: s.fontWeight }; }) }); });
     evTexts(col).forEach(([k, , t]) => m.set(k, t));
     return m; }
   function countTo(b, from, to) {
@@ -9821,7 +9821,10 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       [...e.querySelectorAll('u i')].forEach((i, j) => { const ob = o.bars[j], tw = i.style.width, tbg = getComputedStyle(i).backgroundColor;
         i.style.transition = 'none'; i.style.width = ob ? ob.w : '0%'; if (ob) i.style.backgroundColor = ob.bg;
         work.push(() => { i.style.transition = 'width .5s cubic-bezier(.2,.7,.2,1), background-color .45s ease'; i.style.width = tw; i.style.backgroundColor = tbg; }); });
-      const b = e.querySelector(':scope > b'); if (b && o.num) countTo(b, o.num, b.textContent); });
+      const b = e.querySelector(':scope > b'); if (b && o.num) countTo(b, o.num, b.textContent);
+      /* the leading row gets darker and bolder, the old one fades back, gradually */
+      if (o.ink) [e, ...e.querySelectorAll(':scope > span, :scope > b')].forEach((x, j) => { const f = o.ink[j]; if (!f) return; const s = getComputedStyle(x);
+        if (f.c !== s.color || f.w !== s.fontWeight) x.animate([{ color: f.c, fontWeight: f.w }, { color: s.color, fontWeight: s.fontWeight }], { duration: 480, easing: 'cubic-bezier(.2,.7,.2,1)' }); }); });
     evTexts(col).forEach(([k, e, t]) => { const o = snap.get(k); if (o === t) return;
       e.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
     if (work.length) { void col.offsetWidth; requestAnimationFrame(() => work.forEach(f => f())); } }
