@@ -1510,14 +1510,14 @@ button, input, select, textarea, svg text { font-family: var(--font); }
 .ty-h { font-size: 11px; font-weight: 600; color: #8a94a6; padding-bottom: 8px; text-align: center; }
 .ty-name, .ty-cell { padding: 12px 0; border-top: 1px solid #eef1f5; }
 .ty-name { font-size: 13px; font-weight: 600; color: var(--ink); }
-.ty-name span { display: block; font-size: 11px; font-weight: 400; color: #8a94a6; }
+.ty-name span { display: none; }
 .ty-cell { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ty-cells { display: flex; flex-wrap: wrap; gap: 3px; flex: 1 1 auto; min-width: 0; }
 .ty-c { width: 16px; height: 16px; border-radius: 3px; background: var(--k); cursor: pointer; transition: transform .12s ease; animation: tyIn .35s cubic-bezier(.2,.8,.2,1) backwards; }
 .ty-c.r { background: #f1f4f7; }
 .ty-c:hover { transform: scale(1.2); }
 .ty-none { font-size: 11px; color: #9aa3b2; }
-.ty-stat { flex: 0 0 58px; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.ty-stat { flex: 0 0 78px; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
 .ty-stat b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 .ty-stat b.nil { color: #c3cad5; }
 .ty-stat em { font-style: normal; font-size: 11px; color: #8a94a6; }
@@ -1534,6 +1534,9 @@ button, input, select, textarea, svg text { font-family: var(--font); }
 #sg-lg .hm-o { background: color-mix(in srgb, #7a8494 24%, #fff) !important; box-shadow: inset 0 0 0 1.5px #7a8494; }
 
 /* KOR / ENG switch */
+/* side panels and big overlays open over the language switch, so it steps aside while they are open */
+#lang-sw { transition: opacity .2s ease; }
+body:has(#pk.on) #lang-sw, body:has(.tl-back.on) #lang-sw, body:has(.tl-back[style*="opacity: 1"]) #lang-sw { opacity: 0; pointer-events: none; }
 #lang-sw { position: fixed; top: 14px; right: 18px; z-index: 900; display: flex; padding: 3px; gap: 2px; background: #fff; border: 1px solid #e3e8ee; border-radius: 999px; box-shadow: 0 2px 10px rgba(23, 32, 51, .06); }
 #lang-sw button { font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .04em; border: 0; background: transparent; color: #8a94a6; padding: 4px 11px; border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
 #lang-sw button:hover { color: var(--ink); }
@@ -3434,7 +3437,7 @@ const TYPES = ['건축가', '전투가', '탐험가'];
 const ORD = { F: 0, B: 1, A: 2, XF: 0, XB: 1, XA: 2, S: 4, Y: 4 }, LEFT = { F: 1, A: 1, B: 1, XF: 1, XB: 1, XA: 1 };
 const open = id => { try { current = id; } catch (e) {} window.__goBack('player', () => setTimeout(() => { try { current = id; renderPlayer(); } catch (e) {} }, 30)); };
 const pick = (list, t) => { const ps = list.filter(p => p.oldType === t).sort((a, b) => (ORD[a.type] - ORD[b.type]) || (a.id < b.id ? -1 : 1)); return { ps, n: ps.length, c: ps.filter(p => LEFT[p.type]).length }; };
-const cells = o => o.n ? '<div class="ty-cells">' + o.ps.map((p, i) => '<span class="ty-c' + (LEFT[p.type] ? '' : ' r') + '" data-id="' + p.id + '" data-t="' + p.type + '" style="animation-delay:' + i * 18 + 'ms' + (LEFT[p.type] ? ';--k:' + C(p.type) : '') + '"></span>').join('') + '</div>' : '<div class="ty-cells ty-none">no players</div>';
+const cells = o => o.n ? '<div class="ty-cells">' + o.ps.map((p, i) => '<span class="ty-c' + (LEFT[p.type] ? '' : ' r') + '" data-id="' + p.id + '" data-t="' + p.type + '" style="animation-delay:' + i * 18 + 'ms' + (LEFT[p.type] ? ';--k:' + C(p.type.replace(/^X/, '')) : '') + '"></span>').join('') + '</div>' : '<div class="ty-cells ty-none">no players</div>';
 const stat = o => '<div class="ty-stat">' + (o.n ? '<b>' + Math.round(o.c / o.n * 100) + '%</b><em>' + o.c + ' of ' + o.n + '</em>' : '<b class="nil">-</b>') + '</div>';
 function draw() {
   const reg = D.players || [], st = D.superPlayers || [];
@@ -4724,9 +4727,13 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   function paint() { raf = 0; const s = cur();
     document.querySelectorAll('.view').forEach(v => { if (v.id === 'v-overview') return;
       v.querySelectorAll(SEL_Q).forEach(n => { if (n.closest(SKIPS)) return; const id = n.dataset.player || n.dataset.id || n.dataset.pw || n.dataset.pid; if (!/^U\d+$/.test(id || '')) return; n.classList.toggle('ak-out', !!s && !s.ids.has(id)); });
-      let bar = v.querySelector(':scope > .ak-fbar');
-      if (!s) { if (bar) bar.remove(); return; }
-      if (!bar) { bar = document.createElement('div'); bar.className = 'ak-fbar'; const head = v.querySelector(':scope > .vhead'); if (head) head.after(bar); else v.prepend(bar); }
+      let bar = v.querySelector(':scope > .ak-fbar:not(.ak-leave)');
+      /* the bar slides open and shut, pushing the cards below smoothly */
+      const E = 'max-height .32s cubic-bezier(.2,.7,.2,1), opacity .25s ease, margin .32s cubic-bezier(.2,.7,.2,1), padding .32s cubic-bezier(.2,.7,.2,1)';
+      if (!s) { if (bar && v.offsetParent) { bar.classList.add('ak-leave'); bar.style.overflow = 'hidden'; bar.style.maxHeight = bar.offsetHeight + 'px'; void bar.offsetHeight; bar.style.transition = E; bar.style.maxHeight = '0px'; bar.style.opacity = '0'; bar.style.marginBottom = '0px'; bar.style.paddingTop = bar.style.paddingBottom = '0px'; const b0 = bar; setTimeout(() => b0.remove(), 360); } else if (bar) bar.remove(); return; }
+      if (!bar) { bar = document.createElement('div'); bar.className = 'ak-fbar'; const head = v.querySelector(':scope > .vhead'); if (head) head.after(bar); else v.prepend(bar);
+        if (v.offsetParent) { const b0 = bar; b0.style.overflow = 'hidden'; b0.style.maxHeight = '0px'; b0.style.opacity = '0'; b0.style.marginBottom = '0px'; b0.style.paddingTop = b0.style.paddingBottom = '0px';
+          requestAnimationFrame(() => requestAnimationFrame(() => { b0.style.transition = E; b0.style.maxHeight = '60px'; b0.style.opacity = '1'; b0.style.marginBottom = ''; b0.style.paddingTop = b0.style.paddingBottom = ''; setTimeout(() => { b0.style.transition = b0.style.maxHeight = b0.style.overflow = ''; }, 380); })); } }
       const key = s.ids.size + '|' + (s.label || ''); if (bar.__k === key) return; bar.__k = key;
       bar.innerHTML = '<span class="dot"></span><b>' + s.ids.size + '</b><span class="t">selected players highlighted</span>' + (s.label ? '<span class="l"></span>' : '') + '<button type="button">Clear</button>';
       if (s.label) bar.querySelector('.l').textContent = s.label; }); }
@@ -8358,9 +8365,13 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#mxr-card .mxr-lg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }',
       '#mxr-card .mxr-lg .mxr-c { width: 18px; height: 11px; }',
       '#mxr-card .mxr-lg em { font-style: normal; font-size: 10.5px; font-weight: 600; color: #c23845; }',
-      '#mxr-card .mxr-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 26px; }',
-      '@container (max-width: 1080px) { #mxr-card .mxr-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
-      '@container (max-width: 560px) { #mxr-card .mxr-g { grid-template-columns: minmax(0, 1fr); } }',
+      /* two endings per row, split by thin lines, so each player sequence has room to read */
+      '#mxr-card .mxr-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; row-gap: 0; }',
+      '#mxr-card .mxr-k { padding: 18px 28px 20px 0; }',
+      '#mxr-card .mxr-k:nth-child(2n) { padding: 18px 0 20px 28px; border-left: 1px solid #e8ecf1; }',
+      '#mxr-card .mxr-k:nth-child(n+3) { border-top: 1px solid #e8ecf1; }',
+      '#mxr-card .mxr-k:nth-child(-n+2) { padding-top: 4px; }',
+      '@container (max-width: 560px) { #mxr-card .mxr-g { grid-template-columns: minmax(0, 1fr); } #mxr-card .mxr-k, #mxr-card .mxr-k:nth-child(2n) { padding: 18px 0; border-left: 0; } #mxr-card .mxr-k:nth-child(n+2) { border-top: 1px solid #e8ecf1; } }',
       '#mxr-card .mxr-k { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; align-content: start; min-width: 0; }',
       '#mxr-card .mxr-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13.5px; font-weight: 600; color: #172033; }',
       '#mxr-card .mxr-h span { font-size: 12px; font-weight: 500; color: #687183; white-space: nowrap; }',
