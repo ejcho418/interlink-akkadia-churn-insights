@@ -9596,7 +9596,17 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '#mxr-card .mxr-r.ak-more { display: none; }',
     '#mxr-card .mxr-k.ak-open .mxr-r.ak-more { display: grid; }',
     '#mxs-plan:not(.ak-open) .mxp-q { display: none; }',
-    '#mxs-plan .ak-fold-b.pl { margin: 6px 0 4px !important; }'
+    '#mxs-plan .ak-fold-b.pl { margin: 6px 0 4px !important; }',
+    /* Suggestions: lighter text, side facts behind ⓘ, player chips in the house style, picks change smoothly */
+    '#mxs-mix .mxm-o small, #mxs-mix .mxm-n, #mxs-plan > .mxp-n { display: none !important; }',
+    '#mxs-mix .mxm-o { transition: background .25s ease, box-shadow .25s ease !important; }',
+    '#mxs-mix .ak-oi { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; font-size: 9.5px; font-weight: 700; color: #8a93a3; box-shadow: inset 0 0 0 1px #cbd3de; margin-left: 2px; font-style: normal; cursor: help; }',
+    '#mxs-mix .mxm-p { font: inherit !important; font-size: 11.5px !important; font-weight: 500 !important; min-height: 0 !important; padding: 3px 9px !important; border-radius: 999px !important; border: 1px solid #e0e4eb !important; box-shadow: none !important; background: #fff !important; color: #5b6577 !important; transition: border-color .15s, background .2s, color .2s; }',
+    '#mxs-mix .mxm-p:hover { border-color: #9fd8ec !important; color: #172033 !important; }',
+    '#mxs-mix .mxm-p.on { background: #fde7e9 !important; border-color: #f5c2c7 !important; color: #c23845 !important; font-weight: 600 !important; }',
+    '#mxs-mix .mxm-r > * { animation: akIn .32s cubic-bezier(.2,.7,.2,1) both; }',
+    '#mxs-mix .mxm-r > *:nth-child(2) { animation-delay: .04s; } #mxs-mix .mxm-r > *:nth-child(3) { animation-delay: .08s; }',
+    '@keyframes akIn { from { opacity: 0; transform: translateY(4px); } }'
   ].join('\n');
   document.head.appendChild(st);
   const NAV = {
@@ -9666,7 +9676,32 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const cap = q.querySelector('.mxp-cap'); if (cap && cap.nextElementSibling !== b) cap.after(b);
     }
   }
-  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} }
+  /* put a card's long notes behind an ⓘ next to its title (shown as bullets) */
+  function infoFrom(card, sel) {
+    const ps = [...card.querySelectorAll(sel)]; if (!ps.length) return;
+    const h2 = card.querySelector('.card-top h2'); if (!h2) return;
+    let b = h2.querySelector('.ak-ci');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'info ak-ci'; b.setAttribute('aria-label', 'About this card'); b.textContent = 'i'; h2.appendChild(b); if (typeof bindTip === 'function') bindTip(b, () => b.__t || ''); }
+    b.__t = ps.map(p => p.textContent.trim()).filter(Boolean).join(' ');
+  }
+  function suggestions() {
+    const mx = document.getElementById('mxs-mix');
+    if (mx) {
+      infoFrom(mx, '.mxm-n');
+      mx.querySelectorAll('.mxm-o').forEach(o => { const sm = o.querySelector('small'), b = o.querySelector('b'); if (!sm || !b) return;
+        let i = b.querySelector('.ak-oi'); if (!i) { i = document.createElement('i'); i.className = 'ak-oi'; i.textContent = 'i'; b.appendChild(i); if (typeof bindTip === 'function') bindTip(i, () => i.__t || ''); i.addEventListener('click', e => e.stopPropagation()); }
+        i.__t = '<ul class="tipul">' + sm.textContent.trim().split(/(?<=[.。])\s+/).map(s => s.replace(/[.。]\s*$/, '')).filter(Boolean).map(s => '<li>' + s + '</li>').join('') + '</ul>'; });
+    }
+    const pl = document.getElementById('mxs-plan');
+    if (pl) {
+      const cap = pl.querySelector(':scope > .mxp-cap');
+      if (cap) { if (cap.__full == null || (cap.textContent !== cap.__short && cap.textContent !== cap.__full)) cap.__full = cap.textContent; cap.__short = L('Click a row to see who is in it', '줄을 누르면 해당하는 사람이 열림'); if (cap.textContent !== cap.__short) cap.textContent = cap.__short; }
+      let b = pl.querySelector('.card-top h2 .ak-ci');
+      infoFrom(pl, ':scope > .mxp-n');
+      b = pl.querySelector('.card-top h2 .ak-ci'); if (b && cap && cap.__full) b.__t = cap.__full + ' ' + b.__t;
+    }
+  }
+  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} }
   new MutationObserver(() => tick()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   addEventListener('hashchange', () => { tick(); setTimeout(tick, 80); });
