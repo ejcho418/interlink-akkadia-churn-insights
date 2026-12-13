@@ -129,14 +129,18 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .views > .view { min-width: 0; }
 .view { display: flex; grid-area: 1 / 1; flex-direction: column; gap: 14px; }
 .view[hidden] { display: none; }
-.view-skeleton { grid-area: 1 / 1; display: grid; gap: 14px; }
+.views { position: relative; }
+.view-skeleton { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .view-skeleton[hidden] { display: none; }
 .views[aria-busy="true"] > .view { visibility: hidden; }
-.view-skeleton div { padding: 20px; display: grid; gap: 16px; overflow: hidden; }
-.view-skeleton i { display: block; height: 12px; width: 28%; border-radius: 5px; background: #e9edf2; }
-.view-skeleton i + i { width: 100%; height: clamp(120px, 24vh, 220px); background: linear-gradient(105deg, #eef1f5 25%, #f7f8fa 46%, #eef1f5 65%); background-size: 200% 100%; animation: skeleton-sheen 1.25s linear infinite; }
-@keyframes skeleton-sheen { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .view-skeleton i + i { animation: none; } }
+.views[aria-busy="true"] > .view > * { animation: none !important; }
+.view-skeleton-part { position: absolute; box-sizing: border-box; }
+.view-skeleton-card { background: #fff; }
+.view-skeleton-text { background: #e3e8ee; }
+.view-skeleton-plot { background: #edf0f4; }
+.views[aria-busy="true"] .view-skeleton-plot { animation: skeleton-pulse 1.1s ease-in-out infinite alternate; }
+@keyframes skeleton-pulse { to { opacity: .58; } }
+@media (prefers-reduced-motion: reduce) { .views[aria-busy="true"] .view-skeleton-plot { animation: none; } }
 
 .vhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 4px 4px 0; }
 .vhead .q { font-size: 13px; font-weight: 500; color: var(--muted); }
@@ -1652,7 +1656,7 @@ html[lang="ko"] .note, html[lang="ko"] #tip { word-break: keep-all; }
 </aside>
 
 <main class="views" aria-busy="true">
-  <div class="view-skeleton" id="view-skeleton" role="status" aria-label="Loading dashboard"><div class="card" aria-hidden="true"><i></i><i></i></div><div class="card" aria-hidden="true"><i></i><i></i></div></div>
+  <div class="view-skeleton" id="view-skeleton" role="status" aria-label="Loading dashboard"></div>
   <!-- OVERVIEW -->
   <section class="view" id="v-overview">
     <div class="vhead"><div><div class="q">Where do players drop off?</div><h1 id="ov-title"></h1></div></div>
@@ -2120,6 +2124,45 @@ function tlDetail() {
 const VIEWS = ['overview', 'segments', 'player'];
 let shownView = null, pendingView = null, viewFrame = 0;
 function render() { renderSidebar(); renderOverview(); renderSegments(); renderPlayer(); }
+function paintViewSkeleton(skeleton) {
+  const origin = skeleton.getBoundingClientRect();
+  const bottom = window.innerHeight * 2;
+  const parts = document.createDocumentFragment();
+  const inFrame = r => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < bottom;
+  function block(r, kind, radius, height = r.height) {
+    const el = document.createElement('span');
+    el.className = 'view-skeleton-part view-skeleton-' + kind;
+    el.style.left = (r.left - origin.left) + 'px';
+    el.style.top = (r.top - origin.top + (r.height - height) / 2) + 'px';
+    el.style.width = r.width + 'px';
+    el.style.height = height + 'px';
+    el.style.borderRadius = radius;
+    parts.append(el);
+  }
+  skeleton.parentElement.querySelectorAll(':scope > .view:not([hidden])').forEach(section => {
+    section.querySelectorAll('.card, .mm-g').forEach(card => {
+      const r = card.getBoundingClientRect(), style = getComputedStyle(card);
+      if (inFrame(r) && style.backgroundColor !== 'rgba(0, 0, 0, 0)') block(r, 'card', style.borderRadius);
+    });
+    section.querySelectorAll('svg, canvas').forEach(plot => {
+      const r = plot.getBoundingClientRect();
+      if (inFrame(r) && r.width >= 40 && r.height >= 18) block(r, 'plot', '6px');
+    });
+    const text = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = text.nextNode(); node; node = text.nextNode()) {
+      if (!node.data.trim() || node.parentElement.closest('svg, canvas, script, style, [hidden]')) continue;
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (inFrame(r)) block(r, 'text', '4px', Math.max(3, r.height * .64));
+      }
+    }
+  });
+  const content = document.createElement('div');
+  content.setAttribute('aria-hidden', 'true');
+  content.append(parts);
+  skeleton.replaceChildren(content);
+}
 function show() {
   const h = location.hash.slice(1), all = h === 'all';
   view = VIEWS.includes(h) ? h : 'overview';
@@ -2136,8 +2179,10 @@ function show() {
   main.setAttribute('aria-busy', 'true');
   if (!all) window.scrollTo({ top: 0 });
   viewFrame = requestAnimationFrame(() => {
+    paintViewSkeleton(skeleton);
     viewFrame = requestAnimationFrame(() => {
       skeleton.hidden = true;
+      skeleton.replaceChildren();
       main.removeAttribute('aria-busy');
       shownView = target;
       pendingView = null;
@@ -9084,6 +9129,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   obs = new MutationObserver(recs => {
     if (running) return;
     for (const r of recs) {
+      if (r.target.closest('.view-skeleton')) continue;
       if (r.type === 'attributes') { run(); return; }
       for (const n of r.addedNodes) if (n.nodeType === 1) { run(); return; }
     }
