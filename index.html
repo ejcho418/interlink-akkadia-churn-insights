@@ -726,6 +726,10 @@ svg.sc-drag .sc-cut, svg.sc-drag .sc-cut-t { transition: none; }
 #up-flt .sb-h .ff-note { margin-left: 6px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #9aa3b2; }
 #up-flt .ff-res #ff-clear { font: inherit; font-size: 11.5px; border: 0; background: none; color: #1b7fa6; cursor: pointer; padding: 2px 0; }
 #up-flt .ff-res #ff-clear[hidden] { display: none; }
+#ff-group { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 5px 8px; border: 1px solid #b6e2f0; border-radius: 8px; background: #edf8fc; color: #24576b; font-size: 11.5px; }
+#ff-group[hidden] { display: none; }
+#ff-group-label { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+#ff-group-clear { flex: none; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 16px; padding: 2px 4px; }
 .sb-old-seg { display: none !important; }
 body.mode-play #up-flt { display: none; }
 /* Early warning · people scatter */
@@ -3960,7 +3964,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const tip = (n, f) => { if (typeof bindTip === 'function') bindTip(n, f); };
 
   const TYPE = { '전투가': 'f', '건축가': 'b', '탐험가': 'x' };
-  let ALLP = [], SEL = null, preset = 'team', drag = null;
+  let ALLP = [], SEL = null, groupSelection = null, preset = 'team', drag = null;
   const nf = v => Math.round(v).toLocaleString('en-US');
   const lg = v => Math.log10(Math.max(1, v));
   const clamp = v => Math.min(1, Math.max(0, v));
@@ -3994,7 +3998,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       if (!allOn) beforeAll = ON.slice();
       if (k === '__all') { ON = allOn ? beforeAll.slice() : DIMS.map(D => D.k); } else if (allOn) { ON = [k]; } else if (i >= 0) { if (ON.length === 1) ON = DIMS.map(D => D.k); else ON.splice(i, 1); } else ON.push(k);
       ON.sort((x, y) => DIMS.findIndex(D => D.k === x) - DIMS.findIndex(D => D.k === y));
-      paint(); const clr = document.getElementById('up-clear'); if (SEL && clr) clr.click(); after(); });
+      paint(); groupSelection = null; after(); });
   };
   const data = () => { syncSets(); const r = A.range || [0, A.N - 1]; try { ALLP = A.compute(r[0], r[1]).all || []; } catch (e) { ALLP = []; } };
   const combos = () => { const m = new Map(); ALLP.forEach(p => { const k = sig(p); if (!m.has(k)) m.set(k, []); m.get(k).push(p.id); }); return [...m.entries()].map(([k, ids]) => ({ k, ids })).sort((a, b) => b.ids.length - a.ids.length || a.k.localeCompare(b.k)); };
@@ -4021,7 +4025,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         el(g, 'text', { x: x0 - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', class: 'up-lab' }, name);
         el(g, 'rect', { x: 0, y, width: x0, height: rh, fill: 'transparent' });
         tip(g, () => '<b>' + name + '</b> · ' + setIds(k).length + ' players<br>Click to select them');
-        g.addEventListener('click', () => select('set:' + k, setIds(k), name));
+        g.addEventListener('click', () => selectGroup('set:' + k, name));
         return { g, sz }; });
       const rest = el(s, 'text', { x: W - 2, y: 12, 'text-anchor': 'end', class: 'up-rest' }, '');
       U = box.__up = { W, lab, s, cols, setEls, rest, col: new Map(), geo: { top, rh, cw, Hm } };
@@ -4042,7 +4046,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
         el(g, 'rect', { x: -cw / 2, y: 0, width: cw, height: H, fill: 'transparent' });
         C = { g, b, n, ids: [] };
         tip(g, () => '<b>' + C.ids.length + ' players</b><br>' + names(c.k) + '<br>Click to select them');
-        g.addEventListener('click', () => select(c.k, C.ids, names(c.k)));
+        g.addEventListener('click', () => selectGroup(c.k, names(c.k)));
         U.col.set(c.k, C); }
       const cx = x0 + cw * (j + .5), h = Math.max(1, Hm * c.ids.length / mx), on = !!SEL && SEL.key === c.k;
       if (fresh) { C.g.classList.add('nt'); C.g.style.transform = 'translate(' + cx + 'px,0)'; C.b.style.transform = 'scaleY(0)'; C.g.getBoundingClientRect(); C.g.classList.remove('nt'); }
@@ -4051,8 +4055,22 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       C.g.classList.toggle('on', on); C.g.classList.toggle('dim', !!SEL && !on); });
     U.col.forEach((C, k) => { if (!keep.has(k)) { C.g.style.opacity = '0'; C.g.style.pointerEvents = 'none'; C.b.style.transform = 'scaleY(0)'; } });
   }
-  window.akSelectSet = (k, ids, label) => select(k, ids, label);
-  function select(key, ids, label) { SEL = SEL && SEL.key === key ? null : { key, ids: new Set(ids), label }; if (typeof FS !== 'undefined') Object.values(FS).forEach(s => s.clear()); window.__AKSEL = SEL; renderAll(); applySel(); }
+  function selectGroup(key, label) {
+    groupSelection = groupSelection && groupSelection.key === key ? null : { key, label };
+    SEL = null;
+    renderAll();
+  }
+  function clearGroup() {
+    groupSelection = null;
+    SEL = null;
+    renderAll();
+  }
+  window.akSelectSet = (key, ids, label) => {
+    groupSelection = null;
+    SEL = SEL && SEL.key === key ? null : { key, ids: new Set(ids), label };
+    Object.values(FS).forEach(s => s.clear());
+    renderAll();
+  };
   function applySel() {
     const by = {}; ALLP.forEach(p => { by[p.id] = p; });
     document.querySelectorAll('[data-sc]').forEach(c => { const p = by[c.getAttribute('data-sc')]; if (!p) return;
@@ -4060,8 +4078,8 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       if (p.cls !== 'N') c.style.fill = mid ? (ch ? '#EF5965' : '#25B5DF') : '#c5ccd6';
       c.style.opacity = SEL ? (SEL.ids.has(p.id) ? '1' : '.12') : ''; });
     window.akSelection = {players:ALLP, selected:SEL, of:OF, groups:FG, filters:FS}; window.akRefresh?.();
-    if ($('up-clear')) $('up-clear').hidden = !SEL;
-    const cnt = $('up-selt'); if (cnt) cnt.innerHTML = SEL ? 'Selected <b>' + SEL.ids.size + ' players</b> · ' + SEL.label : 'Click a column or a group name to select those players';
+    if ($('up-clear')) $('up-clear').hidden = !groupSelection;
+    const cnt = $('up-selt'); if (cnt) cnt.innerHTML = groupSelection ? 'Selected <b>' + SEL.ids.size + ' players</b> · ' + groupSelection.label : 'Click a column or a group name to select those players';
   }
 
   /* ---- funnel: three dashed lines (Regular from, Regular up to, Engaged from) that can be dragged ---- */
@@ -4180,8 +4198,18 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const v = $('ov-strip') ? $('ov-strip').querySelectorAll('.kpi .v') : []; const put = (i, n, sm) => { const e = v[i]; if (!e) return; const fn = [...e.childNodes].find(x => x.nodeType === 3); if (fn) fn.nodeValue = n; const s = e.querySelector('small'); if (s && sm != null) s.textContent = sm; };
     put(0, S.middle, null); put(1, S.middleChurn, pct(S.middleChurn, S.middle) + '%'); put(2, S.faded, '/ ' + S.middleChurn); }
   function renderAll(fast) {
-    if (SEL && SEL.key === 'flt' && typeof fltCounts === 'function') { SEL.ids = new Set(fltCounts().ids); } else if (typeof fltCounts === 'function') fltCounts();
-    if (SEL && SEL.key !== 'flt' && !SEL.key.startsWith('map:')) { const ids = SEL.key.startsWith('set:') ? setIds(SEL.key.slice(4)) : (combos().find(c => c.k === SEL.key) || { ids: [] }).ids; SEL.ids = new Set(ids); }
+    const groupIds = groupSelection && new Set(groupSelection.key.startsWith('set:')
+      ? setIds(groupSelection.key.slice(4))
+      : combos().find(c => c.k === groupSelection.key)?.ids || []);
+    const result = fltCounts(groupIds);
+    if (groupSelection) {
+      SEL = { ...groupSelection, ids: new Set(result.ids), label: [groupSelection.label, label()].filter(Boolean).join(' · ') };
+    } else if (result.any) {
+      SEL = { key: 'flt', ids: new Set(result.ids), label: label() };
+    } else if (SEL && !SEL.key.startsWith('map:')) {
+      SEL = null;
+    }
+    window.__AKSEL = SEL;
     draw($('up-chart'), { W: 900, lab: 92, sz: 120, top: 118, row: 22, dot: 6, max: 22 });
     fUpdate(!!fast); scGlide(); applySel();
     document.querySelectorAll('#up-side [data-pre]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pre === preset)));
@@ -4202,7 +4230,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   right.innerHTML = '<div class="card-top"><div><h2 class="title">Who is in each group<button class="info" type="button" aria-label="About this chart">i</button></h2></div></div><div id="up-chart"></div><div class="up-sel"><span id="up-selt"></span><button type="button" id="up-clear" hidden>Clear</button></div>';
   fc.append(left, right);
   tip(right.querySelector('.info'), () => 'Columns are combinations of groups. The bar on top is how many players are in that exact combination. Red bars include Churned players, sky bars do not. The dots below show which groups it is made of. Bars on the left are the size of each group.<br><br>Move the cut-offs with the sidebar bars, or drag the dashed lines on the funnel or the scatter plot. Churned (7+ days away) stays fixed.<br><br>Click a column or a group name to select those players.');
-  $('up-clear').addEventListener('click', () => { Object.values(FS).forEach(s => s.clear()); SEL = null; window.__AKSEL = null; renderAll(); });
+  $('up-clear').addEventListener('click', clearGroup);
   /* ---- sidebar bars, above VIEW ---- */
   const side = document.createElement('div'); side.id = 'up-side';
   side.innerHTML = '<div class="up-pre"><button type="button" data-pre="team">Our criteria</button><button type="button" data-pre="quart">Quartiles</button></div>'
@@ -4283,17 +4311,33 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     churn: p => { const s = OF.seg(p); return p.absent >= 7 && (s === 'ER' || s === 'ES') ? akSh(p.id) : ''; }, style: p => p.oldType === 'Short visit' ? 's' : TYPE[p.oldType] || '' };
   const pass = (p, skip) => Object.keys(FS).every(g => g === skip || !FS[g].size || FS[g].has(OF[g](p)));
   const flt = document.createElement('div'); flt.id = 'up-flt';
-  flt.innerHTML = '<div class="ff-res"><span id="ff-res"></span><button class="info" type="button" aria-label="About the filters">i</button><button type="button" id="ff-clear">Clear</button></div>' + FG.map(([g, h, vals]) => '<div class="ff-g"><div class="sb-h">' + h + (g === 'churn' ? '<span class="ff-note">Engaged only</span>' : '') + '</div><div class="ff-row">' + vals.map(([k, n]) => '<button type="button" class="ff-c" data-g="' + g + '" data-k="' + k + '"' + (DOT[g] && DOT[g][k] ? ' data-ct="' + k + '" style="--dot:' + DOT[g][k] + '"' : '') + '><span class="ff-n">' + n + '</span><b></b></button>').join('') + '</div></div>').join('');
+  flt.innerHTML = '<div class="ff-res"><span id="ff-res"></span><button class="info" type="button" aria-label="About the filters">i</button><button type="button" id="ff-clear">Clear</button></div><div id="ff-group" hidden><span id="ff-group-label"></span><button type="button" id="ff-group-clear">×</button></div>' + FG.map(([g, h, vals]) => '<div class="ff-g"><div class="sb-h">' + h + (g === 'churn' ? '<span class="ff-note">Engaged only</span>' : '') + '</div><div class="ff-row">' + vals.map(([k, n]) => '<button type="button" class="ff-c" data-g="' + g + '" data-k="' + k + '"' + (DOT[g] && DOT[g][k] ? ' data-ct="' + k + '" style="--dot:' + DOT[g][k] + '"' : '') + '><span class="ff-n">' + n + '</span><b></b></button>').join('') + '</div></div>').join('');
   tip(flt.querySelector('.ff-res .info'), () => 'Pick any mix. Same row: any of them. Different rows: all of them. The number on a chip is how many players you get if you add it. Churn type (Veteran · Sprinter · Drifter) only exists for Engaged players: the map groups, and 2-visit-day players go to the nearest group (an estimate).');
   const oldSeg = $('sb-segs') && $('sb-segs').closest('.sb-sec'); if (oldSeg) { oldSeg.before(flt); oldSeg.classList.add('sb-old-seg'); } else side.after(flt);
-  function fltCounts() { flt.querySelectorAll('.ff-c').forEach(b => { const g = b.dataset.g, k = b.dataset.k; const n = ALLP.filter(p => pass(p, g) && OF[g](p) === k).length; b.querySelector('b').textContent = n; b.setAttribute('aria-pressed', String(FS[g].has(k))); b.classList.toggle('zero', !n && !FS[g].has(k)); });
-    const any = Object.values(FS).some(s => s.size), ids = ALLP.filter(p => pass(p)).map(p => p.id);
-    $('ff-res').innerHTML = '<b>' + ids.length + '</b><span>' + (any ? 'of ' + ALLP.length + ' players' : 'players · all') + '</span>';
-    $('ff-clear').hidden = !any; return { any, ids }; }
+  function fltCounts(groupIds) {
+    const eligible = groupIds ? ALLP.filter(p => groupIds.has(p.id)) : ALLP;
+    flt.querySelectorAll('.ff-c').forEach(b => {
+      const g = b.dataset.g, k = b.dataset.k;
+      const n = eligible.filter(p => pass(p, g) && OF[g](p) === k).length;
+      b.querySelector('b').textContent = n;
+      b.setAttribute('aria-pressed', String(FS[g].has(k)));
+      b.classList.toggle('zero', !n && !FS[g].has(k));
+    });
+    const any = Object.values(FS).some(s => s.size);
+    const ids = eligible.filter(p => pass(p)).map(p => p.id);
+    $('ff-res').innerHTML = '<b>' + ids.length + '</b><span>' + (any || groupIds ? 'of ' + ALLP.length + ' players' : 'players · all') + '</span>';
+    $('ff-clear').hidden = !any && !groupIds;
+    $('ff-group').hidden = !groupSelection;
+    if (groupSelection) {
+      const ko = document.documentElement.lang === 'ko';
+      $('ff-group-label').textContent = (ko ? '그래프 선택 · ' : 'Chart selection · ') + groupSelection.label;
+      $('ff-group-clear').setAttribute('aria-label', ko ? '그래프 선택 해제' : 'Clear chart selection');
+    }
+    return { any, ids };
+  }
   const label = () => FG.map(([g, , vals]) => [...FS[g]].map(k => (vals.find(v => v[0] === k) || [])[1]).join(' or ')).concat([...FS.shape].map(j => akShape.name(j)).join(' or ')).filter(Boolean).join(' · ');
-  function applyFlt() { const r = fltCounts();
-    if (r.any) { SEL = { key: 'flt', ids: new Set(r.ids), label: label() }; } else if (SEL && SEL.key === 'flt') SEL = null;
-    window.__AKSEL = SEL;
+  function applyFlt() {
+    if (SEL && SEL.key.startsWith('map:')) SEL = null;
     /* the Churn signals view follows when the filter names one of its segments */
     const one = s => s.size === 1 ? [...s][0] : null, sg = one(FS.seg), ct = one(FS.churn) || (one(FS.stat) === 'R' && !FS.churn.size ? 'S' : null);
     const map = { ER: { F: 'F', B: 'B', A: 'A', S: 'S' }, ES: { F: 'XF', B: 'XB', A: 'XA', S: 'Y' } };
@@ -4325,7 +4369,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       applyFlt();
       flt.refreshShapes?.();
       return;
-    } if (b) { const s = FS[b.dataset.g]; s.has(b.dataset.k) ? s.delete(b.dataset.k) : s.add(b.dataset.k); applyFlt(); return; } if (e.target.closest('#ff-clear')) { Object.values(FS).forEach(s => s.clear()); applyFlt(); } });
+    } if (b) { const s = FS[b.dataset.g]; s.has(b.dataset.k) ? s.delete(b.dataset.k) : s.add(b.dataset.k); applyFlt(); return; } if (e.target.closest('#ff-group-clear')) { clearGroup(); return; } if (e.target.closest('#ff-clear')) { Object.values(FS).forEach(s => s.clear()); groupSelection = null; applyFlt(); } });
   /* ---- keep in step with the period picker and view changes ---- */
   if (typeof setPeriod === 'function') { const _sp = setPeriod; setPeriod = function (f, t) { const r = _sp.apply(this, arguments); if (!busy) setTimeout(after, 30); return r; }; }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.nav-btn')) setTimeout(() => { scHook(); renderAll(); }, 60); });
@@ -4640,7 +4684,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   const SKIPS = '.sidebar, .up-wrap, svg:has([data-sc]), #lang-sw';
   const SEL_Q = '[data-player], [data-id], [data-pw], [data-pid]';
   let sig = '', raf = 0;
-  const cur = () => { const s = window.__AKSEL; return s && s.ids && s.ids.size ? s : null; };
+  const cur = () => { const s = window.__AKSEL; return s && s.ids ? s : null; };
   function paint() { raf = 0; const s = cur();
     document.querySelectorAll('.view').forEach(v => { if (v.id === 'v-overview') return;
       v.querySelectorAll(SEL_Q).forEach(n => { if (n.closest(SKIPS)) return; const id = n.dataset.player || n.dataset.id || n.dataset.pw || n.dataset.pid; if (!/^U\d+$/.test(id || '')) return; n.classList.toggle('ak-out', !!s && !s.ids.has(id)); });
@@ -4701,7 +4745,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   function people() { const r = A.range || [0, A.N - 1]; let all = []; try { all = A.compute(r[0], r[1]).all || []; } catch (e) {} const CR = A.CR;
     return { r, CR, list: all.map(p => { const eng = p.total >= CR.lo && p.ratio >= CR.rate, ch = p.absent >= 7; const ty = ch ? (eng ? akSh(p.id) : 'C') : 'R'; return Object.assign({}, p, { eng, ch, ty, reg: p.total >= CR.lo && p.total <= CR.hi }); }) }; }
   function target(v, P) { const s = window.__AKSEL;
-    if (s && s.ids && s.ids.size) return { from: 'sel', label: s.label || 'Selection', ids: P.list.filter(p => s.ids.has(p.id)) };
+    if (s && s.ids) return { from: 'sel', label: s.label || 'Selection', ids: P.list.filter(p => s.ids.has(p.id)) };
     if (v === 'segments' && typeof seg !== 'undefined') { const st = seg[0] === 'X' || seg === 'Y', k = seg === 'Y' ? 'R' : seg === 'S' ? 'R' : seg.replace('X', ''); const name = (typeof SEG !== 'undefined' && SEG[seg] && SEG[seg].name) || '';
       return { from: 'seg', label: name, ids: P.list.filter(p => p.eng && (st ? p.total > P.CR.hi : p.reg) && p.ty === k) }; }
     if (v === 'warning' && window.__AKWATCH && window.__AKWATCH.length) { const w = new Set(window.__AKWATCH); return { from: 'watch', label: 'Who to watch now', ids: P.list.filter(p => w.has(p.id)) }; }
@@ -4882,8 +4926,8 @@ function tick() {
   const A = window.AKK, s = window.__AKSEL;
   const key = JSON.stringify([A.range, A.CR, s && s.key, window.__plZ || null]); if (key === dataSig) return; dataSig = key;
   const P = people(), r = P.r; let list = P.list;
-  if (s && s.ids && s.ids.size) list = list.filter(p => s.ids.has(p.id));
-  box.querySelector('.pl-sel').textContent = s && s.ids && s.ids.size ? (K ? '선택: ' : 'Selected: ') + (s.label || '') : '';
+  if (s && s.ids) list = list.filter(p => s.ids.has(p.id));
+  box.querySelector('.pl-sel').textContent = s && s.ids ? (K ? '선택: ' : 'Selected: ') + (s.label || '') : '';
   /* zoom: the list can show part of the period (window.__plZ = { a, b } in days); the ticks get denser as it narrows */
   const Z = window.__plZ, zz = Z && Math.min(r[1] + 1, Z.b) - Math.max(r[0], Z.a) >= 1, z0 = zz ? Math.max(r[0], Z.a) : r[0], z1 = zz ? Math.min(r[1] + 1, Z.b) : r[1] + 1, zs = z1 - z0;
   const a0 = z0 * 1440, a1 = z1 * 1440, k = 1000 / (a1 - a0), step = zs > 21 ? 7 : zs > 10 ? 3 : zs > 5 ? 2 : 1;
@@ -5074,7 +5118,7 @@ try {
       return { id: p.id, ix, v: ix.map(i => m[i] || 0), eng: ix.map(i => p.t[i] === 2), n: ix.length, away: r[1] - last, gone: r[1] - last >= CHURN, sty: STY[p.oldType] || 'U' };
     }).filter(Boolean);
     /* the sidebar filter / selection narrows these views too */
-    const sel = window.__AKSEL, picked = sel && sel.ids && sel.ids.size ? sel : null;
+    const sel = window.__AKSEL, picked = sel && sel.ids ? sel : null;
     return { r, ps: picked && !noSel ? ps.filter(p => picked.ids.has(p.id)) : ps, sel: picked };
   }
 
