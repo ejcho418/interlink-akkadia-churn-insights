@@ -8151,7 +8151,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 })();
 </script>
 <script>
-/* Leaving patterns: the last six visits of every player in the shapes, grouped by how they ended, with the likely reason.
+/* Leaving patterns: the last six visits of every player in the shapes, grouped by how they ended.
    Reasons are read from behaviour (nobody was asked), so each one is checked against every other visit: how often did the same ending lead to nobody coming back?
    Visit types come from the daily action table. quest_activity and menu are left out of "acting": quest_activity keeps counting while a player stands still. */
 (function () {
@@ -8162,12 +8162,12 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
   const pc = x => Math.round(x * 100) + '%';
   const KINDS = [
-    { k: 'back', t: ['Came back, nothing held them', '돌아왔지만 할 게 없었음'], s: ['7+ days away → short or idle visit → gone', '7일+ 공백 → 짧거나 방치한 접속 → 이탈'], d: ['They gave the game a second look and left again within one visit.', '다시 들어와 봤지만 한 번 만에 그만둠'] },
-    { k: 'never', t: ['Never found something to do', '할 일을 찾지 못함'], s: ['Half or more visits idle or under 10 min → gone', '접속 절반 이상이 방치·10분 미만 → 이탈'], d: ['Most visits had hardly any fighting, building or crafting.', '접속 대부분에 전투·건축·제작이 거의 없음'] },
-    { k: 'fade', t: ['Interest faded', '흥미가 식음'], s: ['Active visits → one weak last visit → gone', '활발한 접속 → 마지막에 약한 접속 → 이탈'], d: ['The last visit was idle or under half their usual playtime.', '마지막 접속이 방치 또는 평소의 절반 미만'] },
-    { k: 'mid', t: ['Reason not visible', '이유가 보이지 않음'], s: ['Playing as usual → gone', '평소처럼 플레이 → 이탈'], d: ['Nothing in the game data changed, so the cause may be outside the game.', '게임 기록에 변화가 없어 게임 밖 이유일 수 있음'] }
+    { k: 'back', t: ['Long break, one more visit, gone', '긴 공백 뒤 한 번 접속하고 끝남'], s: ['7+ days away → short or idle visit → gone', '7일+ 공백 → 짧거나 방치한 접속 → 이탈'], d: ['They came back after the break and did not return after that one visit.', '공백 뒤 다시 접속했지만 그 한 번이 마지막'] },
+    { k: 'never', t: ['Half or more visits idle or short', '접속 절반 이상이 방치·10분 미만'], s: ['Idle or under 10 min, again and again → gone', '방치 또는 10분 미만 접속 반복 → 이탈'], d: ['Most visits had hardly any fighting, building or crafting.', '접속 대부분에 전투·건축·제작이 거의 없음'] },
+    { k: 'fade', t: ['Active, then a weak last visit', '활발하다가 마지막 접속이 약해짐'], s: ['Usual play → idle or under half → gone', '평소 플레이 → 방치 또는 절반 미만 → 이탈'], d: ['The last visit was idle or under half their usual playtime.', '마지막 접속이 방치 또는 평소의 절반 미만'] },
+    { k: 'mid', t: ['Playing as usual, then gone', '평소처럼 플레이하다 끝남'], s: ['Usual play → usual play → gone', '평소 플레이 → 평소 플레이 → 이탈'], d: ['Nothing in the game data changed before they stopped.', '끝나기 전 게임 기록에 변화가 없음'] }
   ];
-  /* Suggestions to keep each player type: [reason they answer, 'English', '한국어'], one entry per suggestion. Empty = the card shows an open slot. */
+  /* Suggestions to keep each player type: [ending they answer, 'English', '한국어'], one entry per suggestion. Empty = the card shows an open slot. */
   const PLAN = {
     F: [
       ['back', 'After a break of 7+ days, hand them a new hunt right away: a monster or area they have not fought yet.', '7일 이상 쉬고 돌아오면 아직 안 잡아 본 몬스터·지역의 사냥 퀘스트를 바로 주기'],
@@ -8393,8 +8393,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       c = document.createElement('div'); c.className = 'card mx-card'; c.id = 'mxr-card'; c.setAttribute('data-notween', '');
       c.innerHTML = '<div class="card-top"><h2 class="title"><span id="mxr-t"></span><button class="info" type="button" id="mxr-i" aria-label="About this chart">i</button></h2><div class="mxr-lg" id="mxr-lg"></div></div><p class="mxr-cap" id="mxr-cap"></p><div class="mxr-g" id="mxr-g"></div><div class="mxr-f" id="mxr-f"></div>';
       if (typeof bindTip === 'function') bindTip(c.querySelector('#mxr-i'), () => L(
-        'Reasons are estimates from what players did. Nobody was asked why they left.<br>Each row = one Churned player with 3+ visit days, last visit on the right. Dot = their shape.<br>Idle = 10+ min online with under 1 attack, block, craft, kill, dungeon or NPC action a minute. Quest counts are left out because they keep rising while a player stands still.<br>Each player is in the first group that fits, left to right. Short visit = under 30 min.<br>Never came back = of all the times this ending happened from the 3rd visit on, Remaining players included, how often it was the last visit.<br>Black tick = the same rate for any visit. A bar near the tick means the ending is common in normal play too.',
-        '이유는 행동 기록으로 추정한 것이고, 직접 물어본 결과가 아니에요.<br>한 줄 = 접속일 3일 이상 Churned 한 명, 오른쪽 끝이 마지막 접속. 점 = 묶음.<br>방치 = 10분 이상 접속했지만 공격·블록·제작·처치·던전·NPC 행동이 분당 1회 미만. 퀘스트 수는 가만히 있어도 올라가서 뺐어요.<br>왼쪽부터 처음 맞는 그룹에 한 번만 들어가요. 짧은 접속 = 30분 미만.<br>복귀 안 함 = 3번째 접속부터 이 흐름이 나온 모든 경우(Remaining 포함) 중 그게 마지막 접속이었던 비율.<br>검은 눈금 = 아무 접속이나 골랐을 때의 비율. 막대가 눈금과 비슷하면 평소에도 흔한 흐름이라는 뜻이에요.'));
+        'The groups describe how visits ended, not why players left. Nobody was asked.<br>Each row = one Churned player with 3+ visit days, last visit on the right. Dot = their shape.<br>Idle = 10+ min online with under 1 attack, block, craft, kill, dungeon or NPC action a minute. Quest counts are left out because they keep rising while a player stands still.<br>Each player is in the first group that fits, left to right. Short visit = under 30 min.<br>Never came back = of all the times this ending happened from the 3rd visit on, Remaining players included, how often it was the last visit.<br>Black tick = the same rate for any visit. A bar near the tick means the ending is common in normal play too.',
+        '그룹은 접속이 어떤 모양으로 끝났는지를 나타내요. 떠난 이유를 직접 물어본 결과가 아니에요.<br>한 줄 = 접속일 3일 이상 Churned 한 명, 오른쪽 끝이 마지막 접속. 점 = 묶음.<br>방치 = 10분 이상 접속했지만 공격·블록·제작·처치·던전·NPC 행동이 분당 1회 미만. 퀘스트 수는 가만히 있어도 올라가서 뺐어요.<br>왼쪽부터 처음 맞는 그룹에 한 번만 들어가요. 짧은 접속 = 30분 미만.<br>복귀 안 함 = 3번째 접속부터 이 흐름이 나온 모든 경우(Remaining 포함) 중 그게 마지막 접속이었던 비율.<br>검은 눈금 = 아무 접속이나 골랐을 때의 비율. 막대가 눈금과 비슷하면 평소에도 흔한 흐름이라는 뜻이에요.'));
       const g = c.querySelector('#mxr-g');
       g.addEventListener('mousemove', e => { const v = e.target.closest('[data-tip]'); if (!v) { if (typeof hideTip === 'function') hideTip(); return; } if (typeof showTip === 'function') showTip({ currentTarget: v, clientX: e.clientX, clientY: e.clientY }, v.dataset.tip); });
       g.addEventListener('mouseleave', () => { if (typeof hideTip === 'function') hideTip(); });
@@ -8411,7 +8411,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (q.nextElementSibling !== w) q.after(w);
     return c;
   }
-  /* side panel: why these players carry this reason */
+  /* side panel: why these players are in this group */
   const med = xs => { const a = [...xs].sort((x, y) => x - y), h = a.length >> 1; return a.length ? a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2 : 0; };
   const CHECKS = [
     ['back', 'Last visit came after 7+ days away, and was idle or under 30 min', '7일 이상 쉬고 온 마지막 접속이 방치 또는 30분 미만'],
@@ -8432,11 +8432,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const x = KINDS.find(q => q.k === k), G = X0.K[k], rows = sty ? G.rows.filter(r => r.p.sty === sty) : G.rows, n = rows.length, T = q => L(q[0], q[1]);
     const all = G.rows.length + G.other, rate = G.rows.length / all, ratio = rate / X0.base, at = CHECKS.findIndex(c => c[0] === k);
     const tabs = [['', L('All', '전체'), G.rows.length]].concat(STYLES.map(s => [s[0], L(s[1], s[2]), G.rows.filter(r => r.p.sty === s[0]).length]));
-    const checks = CHECKS.slice(0, at < 0 ? 3 : at + 1).map((c, i) => '<li class="' + (i === at ? 'y' : '') + '"><b>' + (i === at ? L('Yes', '예') : L('No', '아니요')) + '</b><span>' + L(c[1], c[2]) + '</span></li>').join('') + (at < 0 ? '<li class="y"><b>→</b><span>' + L('None fit, so the data shows no reason', '해당 없음, 기록으로는 이유를 알 수 없음') + '</span></li>' : '');
+    const checks = CHECKS.slice(0, at < 0 ? 3 : at + 1).map((c, i) => '<li class="' + (i === at ? 'y' : '') + '"><b>' + (i === at ? L('Yes', '예') : L('No', '아니요')) + '</b><span>' + L(c[1], c[2]) + '</span></li>').join('') + (at < 0 ? '<li class="y"><b>→</b><span>' + L('None fit: they played as usual until the end', '해당 없음: 끝까지 평소처럼 플레이') + '</span></li>' : '');
     const line = (t, f, g) => '<tr><td>' + t + '</td><td>' + f(med(rows.map(r => r.e[g[0]]))) + '</td><td>' + f(med(rows.map(r => r.e[g[1]]))) + '</td></tr>';
     const sure = ratio >= 3 ? L('A strong clue.', '강한 단서입니다.') : ratio >= 1.5 ? L('A moderate clue.', '중간 정도의 단서입니다.') : ratio > .67 ? L('A weak clue: players who keep playing have visits like this just as often.', '약한 단서입니다. 계속 플레이하는 사람에게도 이런 접속이 비슷하게 나옵니다.') : L('Not a clue: most visits look like this and players come back.', '단서가 아닙니다. 대부분의 접속이 이렇고 다시 돌아옵니다.');
     body.innerHTML = '<div class="wy" data-notween><h3>' + T(x.t) + '</h3><div class="wy-t">' + tabs.map(t => '<button type="button" data-wt="' + t[0] + '" aria-pressed="' + (t[0] === (sty || '')) + '"' + (t[2] ? '' : ' disabled') + '>' + t[1] + ' ' + t[2] + '</button>').join('') + '</div>'
-      + '<h4>' + L('Why they are in this group', '이 그룹으로 분류한 이유') + '</h4><ul class="wy-c">' + checks + '</ul>'
+      + '<h4>' + L('Why they are in this group', '이 그룹으로 분류한 기준') + '</h4><ul class="wy-c">' + checks + '</ul>'
       + '<h4>' + L('What changed on the last visit', '마지막 접속에서 달라진 점') + '</h4><table class="wy-m"><tr><th>' + L('Median of ' + n, n + '명 중앙값') + '</th><th>' + L('Usual', '평소') + '</th><th>' + L('Last visit', '마지막 접속') + '</th></tr>' + line(L('Playtime', '플레이 시간'), mins, ['usual', 'last']) + line(L('Actions a minute', '분당 행동'), r1, ['rate0', 'rate']) + '</table>'
       + '<h4>' + L('How sure is this?', '얼마나 확실한가요?') + '</h4><p>' + sure + ' ' + L('After this ending, ' + G.rows.length + ' of ' + all + ' times (' + pc(rate) + ') the player never came back. For any visit it is ' + pc(X0.base) + '. All types together.', '이 흐름이 나온 ' + all + '번 중 ' + G.rows.length + '번(' + pc(rate) + ') 복귀하지 않음. 전체 접속 평균은 ' + pc(X0.base) + '. 모든 유형 합산 기준.') + '</p>'
       + '<h4>' + L('Player by player', '이용자별 근거') + '</h4>' + rows.map(r => '<button type="button" class="wy-p" data-wp="' + r.p.id + '"><b>' + r.p.id + '</b><span>' + because(k, r.e) + '</span></button>').join('') + '</div>';
@@ -8491,8 +8491,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const real = d.r.length > 2 && d.half / d.n - d.rh >= .2, top = Math.max(d.a, d.b, d.ra || 0, d.rb || 0), w = v => v / top * 100;
       return block(title, light, row2('Churned' + num(d.n), w(d.a), w(d.b), arrow(d.a, d.b), col) + (d.r.length ? row2('Remaining' + num(d.r.length), w(d.ra), w(d.rb), arrow(d.ra, d.rb), '#8a94a6') : ''), [
         d.n < 5 || d.r.length < 3 ? L(d.half + ' of ' + d.n + ' ended at under half their usual number.', d.n + '명 중 ' + d.half + '명이 평소의 절반 아래로 떨어짐.')
-          : real ? L('<strong>Yes, and it is a warning sign.</strong> ' + d.half + ' of ' + d.n + ' fell to under half. Remaining players do that ' + pc(d.rh) + ' of the time.', '<strong>줄었고, 이탈 신호로 볼 수 있음.</strong> ' + d.n + '명 중 ' + d.half + '명이 절반 아래로 떨어짐. Remaining은 같은 일이 ' + pc(d.rh) + '.')
-            : L((d.b < d.a ? '<strong>Yes, but it is not a reason by itself.</strong> ' : '<strong>No.</strong> ') + d.half + ' of ' + d.n + ' fell to under half, and Remaining players do that ' + pc(d.rh) + ' of the time too.', (d.b < d.a ? '<strong>줄었지만 그것만으로는 이유가 아님.</strong> ' : '<strong>줄지 않음.</strong> ') + d.n + '명 중 ' + d.half + '명이 절반 아래로 떨어졌고, Remaining도 같은 일이 ' + pc(d.rh) + '.')]);
+          : real ? L('<strong>Yes, and it is a warning sign.</strong> ' + d.half + ' of ' + d.n + ' fell to under half. Remaining players, checked the same way at each visit, do that ' + pc(d.rh) + ' of the time.', '<strong>줄었고, 이탈 신호로 볼 수 있음.</strong> ' + d.n + '명 중 ' + d.half + '명이 절반 아래로 떨어짐. Remaining은 접속마다 같은 방식으로 보면 ' + pc(d.rh) + '의 경우에 그럼.')
+            : L((d.b < d.a ? '<strong>Yes, but it is not a warning sign by itself.</strong> ' : '<strong>No.</strong> ') + d.half + ' of ' + d.n + ' fell to under half, and Remaining players do that ' + pc(d.rh) + ' of the time too.', (d.b < d.a ? '<strong>줄었지만 그것만으로는 이탈 신호가 아님.</strong> ' : '<strong>줄지 않음.</strong> ') + d.n + '명 중 ' + d.half + '명이 절반 아래로 떨어졌고, Remaining도 접속마다 같은 방식으로 보면 ' + pc(d.rh) + '의 경우에 그럼.')]);
     };
     const likes = (k, col, more) => {
       const g = gone(k).filter(p => p.ix.some(LOGGED)), days = p => (DONE[p.id] || []).filter(r => p.ix.includes(r[0]));
@@ -8512,8 +8512,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const st = hard.map(firstStage), lo = Math.min(...st), hi = Math.max(...st), deep = hard.length > 2 && lo >= 3, by = {}, sum = quick.reduce((a, p) => a + firstDeaths(p)[0], 0);
       quick.forEach(p => (KILLERS[p.id] || []).forEach(([d, m, n]) => { if (d === p.ix[0]) by[m] = (by[m] || 0) + n; }));
       const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3), rest = gs[2].length ? ds[2] : 0, says = quick.length > 2 && ds[0] >= 5 && ds[0] >= 3 * Math.max(1, rest), later = gs[1].length > 2 && ds[1] >= 5 && ds[1] >= 3 * Math.max(1, rest);
-      return block(L('Do they leave because of death?', '죽어서 떠나나?'), L('Deaths on the first day, typical player.', '첫날 사망 횟수, 중앙값'), gs.map((g, i) => row(T([QUICK, ['Left after 3+ visits', '3번 이상 접속하고 떠남'], ['Remaining', 'Remaining']][i]) + num(g.length), g.length ? ds[i] / most * 100 : 0, g.length ? nth(ds[i]) : '–', col)).join(''), [
-        says ? L('<strong>Likely for those who left after 1 or 2 visits</strong>' + (later ? ', and for the others too.' : ', not for the others.'), '<strong>1~2번 접속하고 떠난 사람은 그럴 가능성이 있음.</strong>' + (later ? ' 나머지도 마찬가지.' : ' 나머지는 뚜렷하지 않음.')) : L('No clear sign of it in this period.', '이 기간에는 뚜렷하지 않음.'),
+      return block(L('Did the ones who left early die more?', '일찍 떠난 사람이 더 많이 죽었나?'), L('Deaths on the first day, typical player.', '첫날 사망 횟수, 중앙값'), gs.map((g, i) => row(T([QUICK, ['Left after 3+ visits', '3번 이상 접속하고 떠남'], ['Remaining', 'Remaining']][i]) + num(g.length), g.length ? ds[i] / most * 100 : 0, g.length ? nth(ds[i]) : '–', col)).join(''), [
+        says ? L('<strong>Yes, those who left after 1 or 2 visits did.</strong>' + (later ? ' The others did too.' : ' The others show no clear difference.'), '<strong>1~2번 접속하고 떠난 사람은 더 많이 죽음.</strong>' + (later ? ' 나머지도 마찬가지.' : ' 나머지는 뚜렷한 차이 없음.')) : L('No clear difference in this period.', '이 기간에는 뚜렷한 차이 없음.'),
         sum >= 10 && top.length ? L('What killed them (' + sum + ' deaths): ', '이들을 죽인 것 (사망 ' + sum + '번): ') + top.map(([m, n], i) => (i ? '' : '<strong>') + monster(MONSTERS[m]) + ' ' + n + L('', '번') + (i ? '' : '</strong>')).join(', ') + '.' : '',
         hard.length > 2 ? L(hard.length + ' of the ' + quick.length + ' died 10+ times' + (deep ? ' and reached dungeon stage ' + (lo === hi ? lo : lo + ' to ' + hi) : '') + '. They joined ' + md(days[0]) + ' to ' + md(days[days.length - 1]) + ', so check whether they were a test group.', quick.length + '명 중 ' + hard.length + '명이 10번 이상 사망' + (deep ? ', 던전 ' + (lo === hi ? lo : lo + '~' + hi) + '단계까지 감' : '') + '. 가입일이 ' + md(days[0]) + '~' + md(days[days.length - 1]) + '에 몰려 있어 테스트 그룹이었는지 확인 필요.') : '']);
     };
@@ -8537,21 +8537,21 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       const near = g.flatMap(p => QN.map((q, i) => of1(p).filter(x => x[0] === i && !fin(p, x)).sort((a, b) => a[3] - b[3])[0]).filter(Boolean));
       return block(title, L('Light bar = made progress on one, solid = finished one.', '연한 막대 = 진행해 본 사람, 진한 막대 = 끝낸 사람'), z.map(([t, [a, b]]) => row2(T(t), a / g.length * 100, b / g.length * 100, L(b + ' of ' + a, a + '명 중 ' + b + '명'), col)).join(''), [L('<strong>' + (g.length - count(() => true)[0]) + ' of ' + g.length + ' never made progress on any quest.</strong>', '<strong>' + g.length + '명 중 ' + (g.length - count(() => true)[0]) + '명은 퀘스트를 전혀 진행하지 않음.</strong>') + (near.length > 4 ? ' ' + L('Those who did stopped early: typically ' + n1(med(near.map(x => x[2]))) + ' done, when the nearest goal was ' + n1(med(near.map(x => x[3]))) + '.', '진행한 사람도 일찍 멈춤: 가장 가까운 목표가 보통 ' + n1(med(near.map(x => x[3]))) + '개인데 ' + n1(med(near.map(x => x[2]))) + '개에서 멈춤.') : '')]);
     };
-    /* each type keeps only what bears on its main reason for leaving */
+    /* each type keeps only what bears on its most common ending */
     const hunt = () => { const d = drop('F', 'hunt'); return d.n > 2 && d.r.length > 2 ? L('Before leaving, hunting fell ' + arrow(d.a, d.b) + ' per visit day (Remaining ' + arrow(d.ra, d.rb) + ').', '떠나기 전 사냥은 접속일당 ' + arrow(d.a, d.b) + ' (Remaining ' + arrow(d.ra, d.rb) + ').') : ''; };
     const SHOW = { F: c => falls('F', c) + likes('F', c, hunt()) + deaths(c), B: c => falls('B', c) + kinds('B', c) + likes('B', c, L('No quest group we can name asks them to build.', '이름을 아는 퀘스트 중 건축을 시키는 것은 없음.')), X: c => stay(c) + worlds(c) + tries(c) };
     const all = KINDS.flatMap(x => X.K[x.k].rows), rest = all.filter(r => !STYLES.some(t => t[0] === r.p.sty)).length;
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     q.innerHTML = '<div class="card-top"><h2 class="title">' + L('Keeping each player type', '유형별 이탈 방지 제안') + '</h2></div><p class="mxp-cap">'
-      + L('How Churned players of each type left, from the groups above.' + (rest ? ' ' + rest + ' with no clear type left out.' : '') + ' Click a reason to see why.', '위 추정 이유를 유형별로 나눔.' + (rest ? ' 유형이 뚜렷하지 않은 ' + rest + '명 제외.' : '') + ' 이유를 누르면 분류 근거가 열림.') + '</p><div class="mxp-g">'
+      + L('Endings: the same ' + all.length + ' Churned players as above (3+ visit days)' + (rest ? ', minus ' + rest + ' with no clear type = ' + (all.length - rest) : '') + '. Click one to see who is in it. The questions below also count those who left after 1 or 2 visits, so each shows its own number.', '끝난 모양: 위와 같은 Churned ' + all.length + '명 (접속일 3일 이상)' + (rest ? '에서 유형이 뚜렷하지 않은 ' + rest + '명을 뺀 ' + (all.length - rest) + '명' : '') + '. 누르면 해당하는 사람이 열림. 아래 질문들은 1~2번 접속하고 떠난 사람도 포함해 인원을 따로 표시.') + '</p><div class="mxp-g">'
       + STYLES.map(([k, en, kr, col]) => {
         const ns = KINDS.map(x => X.K[x.k].rows.filter(r => r.p.sty === k).length), n = ns.reduce((a, b) => a + b, 0), mx = Math.max(...ns), P = PLAN[k] || [];
         return '<div class="mxp-k"><div class="mxp-h"><i style="background:' + col + '"></i>' + L(en, kr) + '<span>' + n + L(n === 1 ? ' player' : ' players', '명') + '</span></div><div>'
           + KINDS.map((x, i) => '<button type="button" class="mxp-r' + (n && ns[i] === mx ? ' top' : '') + '" data-why="' + x.k + '" data-sty="' + k + '"' + (ns[i] ? '' : ' disabled') + '><span>' + T(x.t) + '</span><u><i style="width:' + (n ? ns[i] / n * 100 : 0).toFixed(1) + '%"></i></u><b>' + ns[i] + '</b></button>').join('')
           + '</div>' + SHOW[k](col)
-          + '<div class="mxp-p' + (P.length ? '' : ' open') + '"><b>' + L('Suggestion', '제안') + '</b>' + (P.length ? P.map(t => '<div><span>' + L('For: ', '이유: ') + T(t[0] === 'quick' ? QUICK : KINDS.find(x => x.k === t[0]).t) + '</span>' + esc((x => typeof x === 'function' ? x() : x)(L(t[1], t[2]))) + '</div>').join('') : L('To be added', '작성 예정')) + '</div></div>';
-      }).join('') + '</div>' + lastStraw(X) + '<p class="mxp-n">' + L('Each type shows only what bears on its main reason for leaving. Quest log: Oct 15 to Nov 22 and Nov 29. Daily and journey quests count in the totals but are not listed as a kind, because their names do not say what players do. Groups are small, so read these as patterns. Suggestions are ideas to test, not proven to keep players.',
-        '유형마다 가장 많은 이탈 이유와 관련된 것만 보여 줌. 퀘스트 기록은 10/15~11/22와 11/29. 일일·여정 퀘스트는 전체 개수에는 들어가지만, 이름만으로 내용을 알 수 없어 종류로는 나누지 않음. 사람 수가 적어 경향으로만 볼 것. 제안은 시험해 볼 아이디어이며 효과가 확인된 것은 아님.') + '</p>';
+          + '<div class="mxp-p' + (P.length ? '' : ' open') + '"><b>' + L('Suggestion', '제안') + '</b>' + (P.length ? P.map(t => '<div><span>' + L('For: ', '대상: ') + T(t[0] === 'quick' ? QUICK : KINDS.find(x => x.k === t[0]).t) + '</span>' + esc((x => typeof x === 'function' ? x() : x)(L(t[1], t[2]))) + '</div>').join('') : L('To be added', '작성 예정')) + '</div></div>';
+      }).join('') + '</div>' + lastStraw(X) + '<p class="mxp-n">' + L('Each type shows only what bears on its most common ending. Quest log: Oct 15 to Nov 22 and Nov 29. Daily and journey quests count in the totals but are not listed as a kind, because their names do not say what players do. Groups are small, so read these as patterns. Suggestions are ideas to test, not proven to keep players.',
+        '유형마다 가장 많은 끝난 모양과 관련된 것만 보여 줌. 퀘스트 기록은 10/15~11/22와 11/29. 일일·여정 퀘스트는 전체 개수에는 들어가지만, 이름만으로 내용을 알 수 없어 종류로는 나누지 않음. 사람 수가 적어 경향으로만 볼 것. 제안은 시험해 볼 아이디어이며 효과가 확인된 것은 아님.') + '</p>';
   }
   /* Pattern says when to reach out, player type says with what. 3 + 3 parts make every message, so no group of 3 to 9 people has to be analysed alone. */
   const PICK = { j: 0, k: 'B' }, AWAY = 3, VO = 2;
@@ -8591,7 +8591,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
         const a = gone.filter(p => p.n >= 3).map(p => fell(p, p.n, key, X.AD)).filter(x => x !== null);
         const b = stay.filter(p => p.sty === k).map(p => { const r = []; for (let e = 3; e <= p.n; e++) { const x = fell(p, e, key, X.AD); if (x !== null) r.push(x ? 1 : 0); } return r.length ? mean(r) : null; }).filter(x => x !== null);
         const nm = k === 'B' ? ['Block placing', '블록 설치'] : ['Kills', '처치'], d = a.filter(Boolean).length;
-        if (a.length) more = L(nm[0] + ' fell before leaving for ' + of(d, a.length) + (b.length ? ' (Remaining: ' + pc(mean(b)) + ' of the time' + (d / a.length - mean(b) < .15 ? ', so not a sign by itself' : '') + ').' : '.'), '이탈 전 ' + nm[1] + ' 감소 ' + of(d, a.length) + (b.length ? ' (남은 사람은 평균 ' + pc(mean(b)) + (d / a.length - mean(b) < .15 ? ', 신호로는 약함' : '') + ').' : '.'));
+        const weak = b.length && d / a.length - mean(b) < .15;
+        if (a.length) more = L(nm[0] + ' fell before leaving for ' + of(d, a.length) + '.' + (b.length ? ' Remaining ' + en + 's, checked the same way at each visit: it fell ' + pc(mean(b)) + ' of the time' + (weak ? ', so not a sign by itself' : '') + '.' : ''), '떠난 ' + en + ' ' + a.length + '명 중 ' + d + '명이 이탈 전 ' + nm[1] + ' 감소.' + (b.length ? ' 남은 ' + en + '도 접속마다 같은 방식으로 보면 평균 ' + pc(mean(b)) + '의 경우에 감소' + (weak ? ', 신호로는 약함' : '') + '.' : ''));
       } else { const m = wentBy(gone), t = m.reduce((a, x) => a + x.min, 0); if (t) more = L('They spent ' + pc(m[0].min / t) + ' of their time in the hub.', '시간의 ' + pc(m[0].min / t) + '를 허브에서 보냄.'); }
       return '<button type="button" class="mxm-o" data-mix="k:' + k + '" aria-pressed="' + (PICK.k === k) + '"><b><i style="background:' + col + '"></i>' + L(en, kr) + '</b><span>' + T(OFFER[k]) + '</span><small>' + (gone.length ? L(of(short, gone.length) + ' leavers were gone after 1 or 2 visits.', '이탈자 ' + of(short, gone.length) + '이 1~2번 접속하고 떠남.') + ' ' : '') + more + '</small></button>';
     }).join('');
@@ -8601,7 +8602,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       + '<div class="mxm-g"><div role="group" aria-label="' + L('When', '언제') + '"><h3>' + L('When · leaving pattern', '언제 · 이탈 패턴') + '</h3>' + when + '</div><div role="group" aria-label="' + L('What', '무엇을') + '"><h3>' + L('What · player type', '무엇을 · 행동 유형') + '</h3>' + what + '</div></div>'
       + '<div class="mxm-r" aria-live="polite"><span>' + L(S[1], S[2]) + ' + ' + esc(akShape.name(PICK.j)) + L(' pattern', ' 패턴') + '</span><p>' + T(W.t) + ' → ' + T(OFFER[PICK.k]) + '</p><div>'
       + (who.length ? L('Remaining players who fit: ', '남은 사람 중 해당: ') + who.map(chip).join('') + '<small>' + L(now.length ? 'Filled = warning on now (' + now.length + ')' : 'No warning on now', now.length ? '채운 색 = 지금 경고 (' + now.length + '명)' : '지금 경고 없음') + '</small>' : L('No Remaining player fits this pair now.', '지금 남은 사람 중 해당 없음.')) + '</div></div>'
-      + '<p class="mxp-n mxm-n">' + L('Patterns come from Churned players with 3+ visit days (' + G.map((g, j) => akShape.name(j) + ' ' + g.mem.length).join(', ') + '). Remaining players get the nearest pattern. Anyone who leaves after 1 or 2 visits has no pattern yet, so the type’s content has to be there from the first visit. Rules and content are ideas to test.', '패턴은 접속일 3일 이상 Churned 기준 (' + G.map((g, j) => akShape.name(j) + ' ' + g.mem.length + '명').join(', ') + '). 남은 사람은 가장 가까운 패턴에 배정. 1~2번 만에 떠나면 패턴을 알 수 없으므로 유형별 콘텐츠는 첫 접속부터 필요. 규칙과 콘텐츠는 시험해 볼 아이디어.') + '</p>';
+      + '<p class="mxp-n mxm-n">' + L('Patterns: the same ' + X.n + ' Churned players with 3+ visit days as above (' + G.map((g, j) => akShape.name(j) + ' ' + g.mem.length).join(', ') + '). Churn type in the sidebar counts only Engaged players, some with just 1 or 2 visits, so its numbers differ. Player types count every Churned player of the type. Remaining players get the nearest pattern. Anyone who leaves after 1 or 2 visits has no pattern yet, so the type’s content has to be there from the first visit. Rules and content are ideas to test.', '패턴: 위와 같은 접속일 3일 이상 Churned ' + X.n + '명 (' + G.map((g, j) => akShape.name(j) + ' ' + g.mem.length + '명').join(', ') + '). 사이드바의 Churn type은 Engaged만 세고 1~2번 접속한 사람도 일부 들어가 숫자가 다름. 행동 유형은 그 유형의 Churned 전체 기준. 남은 사람은 가장 가까운 패턴에 배정. 1~2번 만에 떠나면 패턴을 알 수 없으므로 유형별 콘텐츠는 첫 접속부터 필요. 규칙과 콘텐츠는 시험해 볼 아이디어.') + '</p>';
   }
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   function row(r) {
@@ -8616,7 +8617,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   }
   function draw(c, X) {
     const $ = id => c.querySelector('#' + id), T = x => L(x[0], x[1]);
-    $('mxr-t').textContent = L('Last visits before leaving, and the likely reason', '이탈 직전 접속 흐름과 추정 이유');
+    $('mxr-t').textContent = L('Last visits before leaving, and how they ended', '이탈 직전 접속 흐름과 끝난 모양');
     $('mxr-cap').textContent = L(X.n + ' Churned players with 3+ visit days, grouped by how their visits ended.' + (X.few ? ' Another ' + X.few + ' left after 1 or 2 visits, too few to read a sequence.' : ''), '접속일 3일 이상 Churned ' + X.n + '명을 마지막 흐름으로 묶음.' + (X.few ? ' 1~2번 만에 떠난 ' + X.few + '명은 흐름을 읽기에 너무 짧아 제외.' : ''));
     $('mxr-lg').innerHTML = ['a', 'w', 'i', 'b'].map(k => '<span><i class="mxr-c ' + k + '"></i>' + T(TYPE[k]) + '</span>').join('') + '<span><em>' + L('9d', '9일') + '</em>' + L('Break of 7+ days', '7일 이상 공백') + '</span>';
     $('mxr-g').innerHTML = KINDS.map(x => {
