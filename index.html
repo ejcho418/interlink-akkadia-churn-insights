@@ -726,10 +726,6 @@ svg.sc-drag .sc-cut, svg.sc-drag .sc-cut-t { transition: none; }
 #up-flt .sb-h .ff-note { margin-left: 6px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #9aa3b2; }
 #up-flt .ff-res #ff-clear { font: inherit; font-size: 11.5px; border: 0; background: none; color: #1b7fa6; cursor: pointer; padding: 2px 0; }
 #up-flt .ff-res #ff-clear[hidden] { display: none; }
-#ff-group { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 5px 8px; border: 1px solid #b6e2f0; border-radius: 8px; background: #edf8fc; color: #24576b; font-size: 11.5px; }
-#ff-group[hidden] { display: none; }
-#ff-group-label { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-#ff-group-clear { flex: none; border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 16px; padding: 2px 4px; }
 .sb-old-seg { display: none !important; }
 body.mode-play #up-flt { display: none; }
 /* Early warning · people scatter */
@@ -4311,7 +4307,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     churn: p => { const s = OF.seg(p); return p.absent >= 7 && (s === 'ER' || s === 'ES') ? akSh(p.id) : ''; }, style: p => p.oldType === 'Short visit' ? 's' : TYPE[p.oldType] || '' };
   const pass = (p, skip) => Object.keys(FS).every(g => g === skip || !FS[g].size || FS[g].has(OF[g](p)));
   const flt = document.createElement('div'); flt.id = 'up-flt';
-  flt.innerHTML = '<div class="ff-res"><span id="ff-res"></span><button class="info" type="button" aria-label="About the filters">i</button><button type="button" id="ff-clear">Clear</button></div><div id="ff-group" hidden><span id="ff-group-label"></span><button type="button" id="ff-group-clear">×</button></div>' + FG.map(([g, h, vals]) => '<div class="ff-g"><div class="sb-h">' + h + (g === 'churn' ? '<span class="ff-note">Engaged only</span>' : '') + '</div><div class="ff-row">' + vals.map(([k, n]) => '<button type="button" class="ff-c" data-g="' + g + '" data-k="' + k + '"' + (DOT[g] && DOT[g][k] ? ' data-ct="' + k + '" style="--dot:' + DOT[g][k] + '"' : '') + '><span class="ff-n">' + n + '</span><b></b></button>').join('') + '</div></div>').join('');
+  flt.innerHTML = '<div class="ff-res"><span id="ff-res"></span><button class="info" type="button" aria-label="About the filters">i</button><button type="button" id="ff-clear">Clear</button></div>' + FG.map(([g, h, vals]) => '<div class="ff-g"><div class="sb-h">' + h + (g === 'churn' ? '<span class="ff-note">Engaged only</span>' : '') + '</div><div class="ff-row">' + vals.map(([k, n]) => '<button type="button" class="ff-c" data-g="' + g + '" data-k="' + k + '"' + (DOT[g] && DOT[g][k] ? ' data-ct="' + k + '" style="--dot:' + DOT[g][k] + '"' : '') + '><span class="ff-n">' + n + '</span><b></b></button>').join('') + '</div></div>').join('');
   tip(flt.querySelector('.ff-res .info'), () => 'Pick any mix. Same row: any of them. Different rows: all of them. The number on a chip is how many players you get if you add it. Churn type (Veteran · Sprinter · Drifter) only exists for Engaged players: the map groups, and 2-visit-day players go to the nearest group (an estimate).');
   const oldSeg = $('sb-segs') && $('sb-segs').closest('.sb-sec'); if (oldSeg) { oldSeg.before(flt); oldSeg.classList.add('sb-old-seg'); } else side.after(flt);
   function fltCounts(groupIds) {
@@ -4327,12 +4323,6 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
     const ids = eligible.filter(p => pass(p)).map(p => p.id);
     $('ff-res').innerHTML = '<b>' + ids.length + '</b><span>' + (any || groupIds ? 'of ' + ALLP.length + ' players' : 'players · all') + '</span>';
     $('ff-clear').hidden = !any && !groupIds;
-    $('ff-group').hidden = !groupSelection;
-    if (groupSelection) {
-      const ko = document.documentElement.lang === 'ko';
-      $('ff-group-label').textContent = (ko ? '그래프 선택 · ' : 'Chart selection · ') + groupSelection.label;
-      $('ff-group-clear').setAttribute('aria-label', ko ? '그래프 선택 해제' : 'Clear chart selection');
-    }
     return { any, ids };
   }
   const label = () => FG.map(([g, , vals]) => [...FS[g]].map(k => (vals.find(v => v[0] === k) || [])[1]).join(' or ')).concat([...FS.shape].map(j => akShape.name(j)).join(' or ')).filter(Boolean).join(' · ');
@@ -4369,7 +4359,7 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
       applyFlt();
       flt.refreshShapes?.();
       return;
-    } if (b) { const s = FS[b.dataset.g]; s.has(b.dataset.k) ? s.delete(b.dataset.k) : s.add(b.dataset.k); applyFlt(); return; } if (e.target.closest('#ff-group-clear')) { clearGroup(); return; } if (e.target.closest('#ff-clear')) { Object.values(FS).forEach(s => s.clear()); groupSelection = null; applyFlt(); } });
+    } if (b) { const s = FS[b.dataset.g]; s.has(b.dataset.k) ? s.delete(b.dataset.k) : s.add(b.dataset.k); applyFlt(); return; } if (e.target.closest('#ff-clear')) { Object.values(FS).forEach(s => s.clear()); groupSelection = null; applyFlt(); } });
   /* ---- keep in step with the period picker and view changes ---- */
   if (typeof setPeriod === 'function') { const _sp = setPeriod; setPeriod = function (f, t) { const r = _sp.apply(this, arguments); if (!busy) setTimeout(after, 30); return r; }; }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.nav-btn')) setTimeout(() => { scHook(); renderAll(); }, 60); });
