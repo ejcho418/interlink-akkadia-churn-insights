@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Akkadia Churn Insights</title>
+<script>try{if(sessionStorage.getItem('ak-intro')==='1')document.documentElement.classList.add('ak-no-intro');else document.documentElement.classList.add('ak-intro-pre')}catch(e){}</script>
+<style>
+/* intro covers the page in white from the very first paint; the app stays hidden behind it until the cover opens */
+html.ak-intro-pre{background:#fff}
+#intro{background:#fff}
+#intro.open{background:transparent}
+html:not(.ak-no-intro) #intro:not(.open) ~ .app{visibility:hidden}
+html.ak-no-intro #intro{display:none}
+</style>
 <script>
 /* Churn type = churn shape (Veteran · Sprinter · Drifter). Churned players with 3+ visit days take their K-means group (42 players, v3 build_data.py); churned players with 2 visit days take the nearest group; 1 visit day: engaged -> Sprinter, else Drifter. Codes kept from the old rule types: F = Veteran, B = Sprinter, A = Drifter. */
 window.AK_SH = {"U002":"F","U003":"A","U006":"A","U007":"F","U008":"B","U010":"A","U012":"A","U013":"B","U015":"A","U016":"A","U017":"A","U018":"B","U020":"B","U021":"F","U023":"B","U024":"A","U025":"F","U026":"F","U027":"A","U030":"A","U031":"A","U032":"A","U033":"A","U034":"A","U035":"B","U036":"A","U037":"B","U038":"B","U039":"B","U040":"A","U041":"B","U043":"A","U044":"A","U045":"A","U046":"B","U047":"A","U048":"A","U049":"A","U050":"A","U051":"F","U052":"A","U053":"B","U054":"A","U055":"A","U056":"F","U057":"B","U058":"F","U059":"A","U060":"B","U061":"A","U062":"B","U063":"A","U064":"B","U065":"A","U066":"A","U067":"A","U068":"B","U069":"A","U070":"A","U071":"A","U072":"A","U073":"A","U074":"B","U075":"A","U076":"A","U077":"A","U078":"A","U079":"B","U080":"B","U081":"B","U082":"B","U083":"B","U084":"B","U085":"A","U086":"A","U087":"A","U089":"B","U090":"B","U091":"A","U093":"A","U094":"A","U095":"A","U096":"B","U097":"A","U098":"A","U100":"A","U101":"A","U102":"A","U103":"B","U104":"A","U105":"B","U107":"B","U108":"B","U109":"A","U110":"A","U111":"A","U113":"B","U115":"A","U116":"A","U117":"B","U118":"A","U119":"A","U120":"A","U121":"A","U122":"A","U123":"A","U124":"A","U125":"A","U126":"A","U127":"A","U128":"B","U129":"B","U131":"A","U132":"A","U133":"B","U134":"A","U135":"B","U136":"A","U137":"A","U138":"A","U139":"A","U140":"A","U141":"A","U142":"A","U143":"A","U144":"A","U145":"B","U146":"B","U147":"A","U148":"A","U149":"A","U150":"B","U151":"A","U152":"B","U153":"B","U154":"A","U155":"B","U156":"B","U157":"A","U158":"B","U159":"B","U160":"A","U161":"B","U162":"A","U163":"B","U164":"A","U165":"A","U166":"A","U167":"B","U168":"A","U169":"B","U170":"A","U171":"B","U172":"A","U173":"B","U174":"A","U175":"A","U176":"B","U177":"A","U178":"B","U179":"A","U180":"A","U181":"B","U183":"B","U184":"A","U186":"B","U187":"B","U188":"A","U190":"A","U191":"A","U192":"A","U193":"A","U194":"B","U195":"B","U196":"A"};
@@ -4038,10 +4047,10 @@ setMode(m0, m0 === 'play' && !/^#ps-/.test(location.hash));
   function finish() {
     if (done) return; done = true; timers.forEach(clearTimeout);
     el.classList.add('out');
-    setTimeout(() => { blocks.forEach(b => { b.style.transitionDelay = b.dataset.d + 'ms'; }); el.classList.add('open'); }, 250);
+    setTimeout(() => { blocks.forEach(b => { b.style.transitionDelay = b.dataset.d + 'ms'; }); el.classList.add('open'); root.classList.remove('ak-intro-pre'); }, 250);
     setTimeout(() => { root.style.overflow = prev; el.remove(); }, 1250);
   }
-  timers.push(setTimeout(finish, 2100));
+  timers.push(setTimeout(finish, Math.max(700, 2100 - Math.round(performance.now()))));
   el.addEventListener('click', finish); window.addEventListener('keydown', finish, { once: true });
 })();
 </script>
