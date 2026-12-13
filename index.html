@@ -2172,6 +2172,7 @@ function show() {
   const target = all ? 'all' : view;
   renderSidebar();
   if (pendingView === target || (pendingView == null && shownView === target)) return;
+  if (target === 'player') window.akSetPlayerReturn?.(pendingView ?? shownView, window.scrollY);
   cancelAnimationFrame(viewFrame);
   pendingView = target;
   VIEWS.forEach(v => { const sec = $('v-' + v); if (sec) sec.hidden = !(all || v === target); });
@@ -5930,7 +5931,7 @@ try {
   const viewOf = () => location.hash.slice(1) || 'overview';
   let cur = viewOf(), ret = null, navClick = false, back = false;
   const mem = {};
-  document.addEventListener('click', e => { if (e.isTrusted && e.target.closest && e.target.closest('.sidebar [data-view], nav [data-view], .nav-btn')) navClick = true; }, true);
+  document.addEventListener('click', e => { const nav = e.target.closest?.('.sidebar [data-view], nav [data-view], .nav-btn'); if (e.isTrusted && nav && nav.dataset.view !== viewOf()) navClick = true; }, true);
   const nameOf = v => { const b = document.querySelector('.nav-btn[data-view="' + v + '"]'); const t = b && (b.querySelector('b') || b); return t ? t.textContent.trim() : v; };
   function paintRet() {
     document.querySelectorAll('.ak-ret').forEach(x => { if (!ret || x.parentElement !== document.getElementById('v-' + cur)) x.remove(); });
@@ -5945,9 +5946,19 @@ try {
     if (!ret) return;
     const to = ret, y = mem[to] || 0; back = true; location.hash = to;
     const t0 = performance.now();
-    const wait = () => { const busy = document.querySelector('main.views[aria-busy="true"]'); if (busy && performance.now() - t0 < 2000) return requestAnimationFrame(wait); requestAnimationFrame(() => window.scrollTo({ top: y })); };
+    const wait = () => { if (viewOf() !== to) return; const busy = document.querySelector('main.views[aria-busy="true"]'); if (busy && performance.now() - t0 < 2000) return requestAnimationFrame(wait); requestAnimationFrame(() => { if (viewOf() === to) window.scrollTo({ top: y }); }); };
     requestAnimationFrame(wait);
   }
+  // Called before the timeline scrolls to the top, for both hash and pushState navigation.
+  window.akSetPlayerReturn = (from, y) => {
+    if (!from || from === 'player') return;
+    mem[from] = y;
+    ret = from;
+    cur = 'player';
+    navClick = false;
+    back = false;
+    paintRet();
+  };
   window.addEventListener('scroll', () => { mem[viewOf()] = window.scrollY; }, { passive: true });
   const onView = () => {
     const nv = viewOf(); if (nv === cur) return;
