@@ -8476,8 +8476,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   }
   const md = i => { const d = window.AKK && AKK.DATES[i]; if (!d) return ''; const [m, q] = d.md.split('/').map(Number); return ko() ? m + '/' + q : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + q; };
   function host() {
-    const map = document.getElementById('mxmap-card'), sec = document.getElementById('v-mx-pat');
-    if (!map || !sec || !sec.contains(map)) return null;
+    const segv = document.getElementById('v-segments'), planv = document.getElementById('v-plan');
+    if (!segv || !planv) return null;
     let c = document.getElementById('mxr-card');
     if (!c) {
       c = document.createElement('div'); c.className = 'card mx-card'; c.id = 'mxr-card'; c.setAttribute('data-notween', '');
@@ -8489,18 +8489,11 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       g.addEventListener('mousemove', e => { const v = e.target.closest('[data-tip]'); if (!v) { if (typeof hideTip === 'function') hideTip(); return; } if (typeof showTip === 'function') showTip({ currentTarget: v, clientX: e.clientX, clientY: e.clientY }, v.dataset.tip); });
       g.addEventListener('mouseleave', () => { if (typeof hideTip === 'function') hideTip(); });
     }
-    /* order (team 12/13): pattern (map → flow → what differs) → how visits ended (signal) → churn signals by type → suggestions */
-    const anchor = document.getElementById('mxq-card') || map;
-    if (anchor.nextElementSibling !== c) anchor.after(c);
+    /* ② Churn signals opens with how visits ended · ④ Suggestions holds the suggestion cards */
+    const sh = segv.querySelector(':scope > .vhead'); if (sh && sh.nextElementSibling !== c) sh.after(c);
     let q = document.getElementById('mxs-plan');
     if (!q) { q = document.createElement('div'); q.className = 'card mx-card'; q.id = 'mxs-plan'; q.setAttribute('data-notween', ''); }
-    const segv = document.getElementById('v-segments'), merged = document.body.classList.contains('ak-merge') && segv;
-    let hs = document.getElementById('ak-sec-act');
-    if (!hs) { hs = document.createElement('div'); hs.className = 'ov-sec'; hs.id = 'ak-sec-act'; }
-    const hh = '<b>' + L('Suggestions', '검토해 볼 방안') + '</b><span>' + L('when to reach out, and with what', '언제, 무엇을 줄지') + '</span>';
-    if (hs.innerHTML !== hh) hs.innerHTML = hh;
-    if (merged) { if (hs.parentElement !== segv || q.previousElementSibling !== hs || segv.lastElementChild !== (document.getElementById('mxs-mix') || q)) { segv.appendChild(hs); segv.appendChild(q); } }
-    else if (c.nextElementSibling !== hs) { c.after(hs); hs.after(q); }
+    const ph = planv.querySelector(':scope > .vhead'); if (ph && ph.nextElementSibling !== q) ph.after(q);
     let w = document.getElementById('mxs-mix');
     if (!w) {
       w = document.createElement('div'); w.className = 'card mx-card'; w.id = 'mxs-mix'; w.setAttribute('data-notween', '');
@@ -8547,7 +8540,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const panel = pk.querySelector('.pk-panel'); panel.scrollTop = 0; panel.setAttribute('aria-label', T(x.t));
     if (!pk.classList.contains('on')) { pk.classList.add('on'); pk.querySelector('.pk-x').focus({ preventScroll: true }); }
   }
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#v-mx-pat [data-why]'); if (!b || b.disabled) return;
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#v-segments [data-why], #v-plan [data-why]'); if (!b || b.disabled) return;
     opener = b; why(b.dataset.why, b.dataset.sty || '');
     const pk = document.getElementById('pk'), mo = new MutationObserver(() => { if (pk.classList.contains('on')) return; mo.disconnect(); pk.querySelector('.pk-panel').setAttribute('aria-label', 'Player preview'); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); }); mo.observe(pk, { attributes: true, attributeFilter: ['class'] }); });
   /* how each player type left, and a slot for what could keep them */
@@ -8736,8 +8729,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
   }
   let sig = '', sel = '';
   function tick() {
-    const sec = document.getElementById('v-mx-pat');
-    if (!sec || sec.hidden || !sec.offsetParent) return;
+    const on = ['v-segments', 'v-plan'].some(id => { const sec = document.getElementById(id); return sec && !sec.hidden && sec.offsetParent; });
+    if (!on) return;
     css();
     const c = host(); if (!c) return;
     const s = JSON.stringify([document.documentElement.lang, window.AKK && AKK.range, window.AKK_CR]);
@@ -9521,102 +9514,90 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
 })();
 </script>
 <script>
-/* Leaving patterns + Churn signals = one tab (team decision 12/12): how they left (map, flow, when) → churn signals by type → what to try.
-   The Churn signals section keeps its own code and simply shows under Leaving patterns; its nav button is gone and #segments opens here. */
+/* The story as four tabs (team 12/13): ① Leaving patterns (map, flow, what differs) → ② Churn signals (how visits ended, signals by type) → ③ Early warning → ④ Suggestions (when to reach out, with what).
+   Each step ends with a button to the next one. Long evidence blocks start folded. */
 (function () {
   const ko = () => document.documentElement.lang === 'ko';
   const L = (en, k) => (ko() ? k : en);
   const st = document.createElement('style');
   st.textContent = [
-    '.nav-btn[data-view="segments"] { display: none !important; }',
-    'body.ak-merge #v-segments > .ak-ret { display: none !important; }',
-    'body.ak-merge #v-mx-pat { grid-area: 1 / 1; }',
-    'body.ak-merge #v-segments { grid-area: 2 / 1; margin-top: 16px; }',
-    'body.ak-merge #v-segments .vhead h1 { font-size: 22px; }',
-    'body.ak-merge #v-segments > .dt-card { display: none !important; }',
-    '#ak-act-card .act-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }',
-    '@media (max-width: 1100px) { #ak-act-card .act-g { grid-template-columns: minmax(0, 1fr); } }',
-    '#ak-act-card .act-c { border: 1px solid #e3e7ee; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }',
-    '#ak-act-card .act-h { display: flex; align-items: baseline; gap: 8px; }',
-    '#ak-act-card .act-h i { width: 9px; height: 9px; border-radius: 50%; flex: none; transform: translateY(-1px); }',
-    '#ak-act-card .act-h b { font-size: 14px; color: #172033; }',
-    '#ak-act-card .act-h em { font-style: normal; margin-left: auto; font-size: 12px; color: #8a93a3; font-variant-numeric: tabular-nums; }',
-    '#ak-act-card .act-d { font-size: 12.5px; color: #343d4d; }',
-    '#ak-act-card .act-s { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }',
-    '#ak-act-card .act-s div { display: flex; flex-direction: column; gap: 1px; padding: 0 10px; border-left: 1px solid #edf0f4; }',
-    '#ak-act-card .act-s div:first-child { padding-left: 0; border-left: 0; }',
-    '#ak-act-card .act-s span { font-size: 11px; color: #8a93a3; }',
-    '#ak-act-card .act-s b { font-size: 14px; color: #172033; font-variant-numeric: tabular-nums; }',
-    '#ak-act-card .act-l { font-size: 11px; font-weight: 600; color: #8a93a3; letter-spacing: .02em; }',
-    '#ak-act-card ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: #343d4d; display: flex; flex-direction: column; gap: 3px; }',
-    '#ak-act-card .act-n { font-size: 12px; color: #8a93a3; margin: 10px 0 0; }'
+    '.ak-next { display: flex; justify-content: flex-end; margin: 18px 0 4px; }',
+    '.ak-next button { font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: #172033; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; transition: background .15s, transform .15s; }',
+    '.ak-next button:hover { background: #2b3850; transform: translateX(2px); }',
+    '.ak-fold-b { font: inherit; font-size: 12px; font-weight: 600; color: #1b7fa6; background: none; border: 0; padding: 6px 0 0; cursor: pointer; }',
+    '.ak-fold-b:hover { text-decoration: underline; }',
+    '#mxr-card .mxr-r.ak-more { display: none; }',
+    '#mxr-card .mxr-k.ak-open .mxr-r.ak-more { display: grid; }',
+    '#mxs-plan:not(.ak-open) .mxp-q { display: none; }',
+    '#mxs-plan .ak-fold-b.pl { display: block; margin: 4px 0 0; }'
   ].join('\n');
   document.head.appendChild(st);
-
-  const TY = [
-    ['F', 'Veteran', ['Played long, dropped, then stopped', '오래 하다 줄어든 뒤 끊김'], [['Alert when daily play drops well below their own usual', '평소보다 플레이가 크게 줄면 알림'], ['Show the next long-term goal', '다음 장기 목표 제시']]],
-    ['B', 'Sprinter', ['Played hard, then stopped with no warning', '짧게 몰입하다 갑자기 멈춤'], [['Remind them of unfinished goals after a few days away', '며칠 안 오면 미완료 목표 알림']]],
-    ['A', 'Drifter', ['Dropped in without engaging, then gone', '참여 없이 들르다 사라짐'], [['A goal for the first session', '첫 세션 목표 제시'], ['Guide them to the core play', '핵심 플레이 안내']]]
-  ];
-  const COL = { F: '#4A2A86', B: '#9C7A62', A: '#EDC93F' };
-  const med = xs => { const s = xs.filter(x => x != null && isFinite(x)).sort((a, b) => a - b); if (!s.length) return null; const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
-  function stats(ps) {
-    return {
-      days: med(ps.map(p => p.days)),
-      eng: med(ps.map(p => p.ratio)),
-      last: med(ps.map(p => { const d = p.daily || [], t = p.dtype || []; const ix = t.map((v, i) => v ? i : -1).filter(i => i >= 0); if (ix.length < 2) return null; const avg = ix.reduce((s, i) => s + (d[i] || 0), 0) / ix.length; return avg ? (d[ix[ix.length - 1]] || 0) / avg * 100 : null; }))
-    };
+  const NAV = {
+    'mx-pat': ['① Leaving patterns', 'How did they leave?', '어떻게 떠났나?'],
+    segments: ['② Churn signals', 'What came before leaving?', '떠나기 전 무엇이 보였나?'],
+    warning: ['③ Early warning', 'Who is at risk now?', '지금 누가 위험한가?'],
+    plan: ['④ Suggestions', 'What could keep them?', '무엇으로 붙잡을까?']
+  };
+  const NEXT = { 'mx-pat': 'segments', segments: 'warning', warning: 'plan' };
+  function view() {
+    try { if (typeof VIEWS !== 'undefined' && !VIEWS.includes('plan')) VIEWS.push('plan'); } catch (e) {}
+    let v = document.getElementById('v-plan');
+    if (!v) {
+      const w = document.getElementById('v-warning'); if (!w) return null;
+      v = document.createElement('section'); v.className = 'view'; v.id = 'v-plan'; v.hidden = true;
+      v.innerHTML = '<div class="vhead"><div><h1 id="plan-h"></h1></div></div>';
+      w.after(v);
+    }
+    const h = document.getElementById('plan-h'), hh = L('When to reach out, and with what', '언제, 무엇으로 붙잡을까');
+    if (h && h.textContent !== hh) h.textContent = hh;
+    return v;
   }
-  let sig = '';
-  function act(seg) {
-    let c = document.getElementById('ak-act-card');
-    if (!c) { c = document.createElement('div'); c.className = 'card'; c.id = 'ak-act-card'; }
-    if (seg.lastElementChild !== c) seg.appendChild(c);
-    /* Engaged Churned = Regular (F/B/A) + Steady (XF/XB/XA), the churn-type basis */
-    let ps = []; try { ps = (D.players || []).filter(p => 'FBA'.includes(p.type) && p.type.length === 1).concat((D.superPlayers || []).filter(p => /^X[FBA]$/.test(p.type)).map(p => Object.assign({}, p, { type: p.type[1] }))); } catch (e) {}
-    const s = JSON.stringify([document.documentElement.lang, ps.map(p => p.id + p.type).join(',')]);
-    if (s === sig) return; sig = s;
-    const f = (v, u) => v == null ? '–' : Math.round(v) + u;
-    c.innerHTML = '<div class="card-top"><h2 class="title">' + L('Churn type → what to try', '이탈 유형 → 검토해 볼 방안') + '</h2></div>'
-      + '<div class="act-g">' + TY.map(([k, name, d, todo]) => { const g = ps.filter(p => p.type === k), x = stats(g);
-        return '<div class="act-c"><div class="act-h"><i style="background:' + COL[k] + '"></i><b>' + name + '</b><em>' + g.length + L('', '명') + '</em></div>'
-          + '<div class="act-d">' + L(d[0], d[1]) + '</div>'
-          + '<div class="act-s"><div><span>' + L('Visit days', '접속일') + '</span><b>' + f(x.days, L('', '일')) + '</b></div><div><span>' + L('Engaged share', '참여일 비율') + '</span><b>' + f(x.eng, '%') + '</b></div><div><span>' + L('Last day ÷ avg', '마지막 날 ÷ 평균') + '</span><b>' + f(x.last, '%') + '</b></div></div>'
-          + '<div class="act-l">' + L('WHAT TO TRY', '검토해 볼 방안') + '</div><ul>' + todo.map(t => '<li>' + L(t[0], t[1]) + '</li>').join('') + '</ul></div>'; }).join('') + '</div>'
-      + '<p class="act-n">' + L('Medians of the Engaged Churned players (Regular and Steady) of each type in the period · the ideas are for the team to test, not results', '기간 내 유형별 Engaged Churned (Regular + Steady) 중앙값 · 방안은 검토할 아이디어이지 검증된 결과가 아님') + '</p>';
+  function nav() {
+    const mp = document.querySelector('.nav-btn[data-view="mx-pat"]'), sg = document.querySelector('.nav-btn[data-view="segments"]'), wn = document.querySelector('.nav-btn[data-view="warning"]'), pl0 = document.querySelector('.nav-btn[data-view="player"]');
+    if (!mp || !sg || !wn) return;
+    let pl = document.querySelector('.nav-btn[data-view="plan"]');
+    if (!pl) { pl = mp.cloneNode(true); pl.dataset.view = 'plan'; pl.removeAttribute('aria-current'); const ic = pl.querySelector('.ico'); if (ic) ic.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#60697a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>'; }
+    const want = [mp, sg, wn, pl];
+    let prev = document.querySelector('.nav-btn[data-view="overview"]');
+    want.forEach(b => { if (prev && prev.nextElementSibling !== b) prev.after(b); prev = b; });
+    if (pl0 && pl.nextElementSibling !== pl0) pl.after(pl0);
+    Object.entries(NAV).forEach(([k, t]) => { const b = document.querySelector('.nav-btn[data-view="' + k + '"]'); if (!b) return; const bb = b.querySelector('.t b'), ss = b.querySelector('.t > span'); if (bb && bb.textContent !== t[0]) bb.textContent = t[0]; const sub = L(t[1], t[2]); if (ss && ss.textContent !== sub) ss.textContent = sub; });
   }
-  function place() {
-    const pat = document.getElementById('v-mx-pat'), seg = document.getElementById('v-segments'); if (!pat || !seg) return;
-    const nb = document.querySelector('.nav-btn[data-view="segments"]'), pb = document.querySelector('.nav-btn[data-view="mx-pat"]');
-    if (nb && pb && nb.previousElementSibling !== pb) nb.before(pb);
-    const on = location.hash.slice(1) === 'mx-pat';
-    document.body.classList.toggle('ak-merge', on);
-    if (!on) return;
-    if (pat.nextElementSibling !== seg) pat.after(seg);
-    if (seg.hidden) seg.hidden = false;
-    let h = document.getElementById('ak-sec-sig');
-    if (!h) { h = document.createElement('div'); h.className = 'ov-sec'; h.id = 'ak-sec-sig'; }
-    const first = [...seg.children].find(x => !x.classList.contains('ak-ret'));
-    if (first && first !== h && h.nextElementSibling !== first) first.before(h);
-    const hh = '<b>' + L('Churn signals by type', '유형별 이탈 신호') + '</b><span>' + L('Engaged Regular players, by churn type', 'Engaged Regular, 이탈 유형별') + '</span>';
-    if (h.innerHTML !== hh) h.innerHTML = hh;
-    /* the team's suggestion cards above (when to reach out, with what) replace the old per-type card */
-    const old = document.getElementById('ak-act-card'); if (old) old.remove();
+  function next() {
+    Object.entries(NEXT).forEach(([k, to]) => {
+      const sec = document.getElementById('v-' + k); if (!sec) return;
+      let n = sec.querySelector(':scope > .ak-next');
+      if (!n) { n = document.createElement('div'); n.className = 'ak-next'; }
+      const html = '<button type="button" data-view="' + to + '">' + L('Next: ', '다음: ') + NAV[to][0] + ' →</button>';
+      if (n.innerHTML !== html) n.innerHTML = html;
+      if (sec.lastElementChild !== n) sec.appendChild(n);
+    });
   }
-  /* old links to Churn signals open the merged tab at that part */
-  function redirect() {
-    if (location.hash !== '#segments') return;
-    try { history.replaceState(null, '', '#mx-pat'); } catch (e) {}
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
-    setTimeout(() => { place(); const s = document.getElementById('ak-sec-sig'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
+  function fold() {
+    const r = document.getElementById('mxr-card');
+    if (r) r.querySelectorAll('.mxr-k').forEach(k => {
+      const rows = [...k.querySelectorAll('.mxr-r')]; if (rows.length <= 5) { const ob = k.querySelector('.ak-fold-b'); if (ob) ob.remove(); return; }
+      rows.forEach((x, i) => x.classList.toggle('ak-more', i >= 5));
+      let b = k.querySelector('.ak-fold-b');
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'ak-fold-b'; b.addEventListener('click', () => { k.classList.toggle('ak-open'); fold(); }); }
+      const t = k.classList.contains('ak-open') ? L('Show fewer', '접기') : L('Show all ' + rows.length, '전체 ' + rows.length + '명 보기');
+      if (b.textContent !== t) b.textContent = t;
+      const box = rows[rows.length - 1].parentElement; if (box && box.lastElementChild !== b) box.appendChild(b);
+    });
+    const q = document.getElementById('mxs-plan');
+    if (q && q.querySelector('.mxp-q')) {
+      let b = q.querySelector('.ak-fold-b.pl');
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'ak-fold-b pl'; b.addEventListener('click', () => { q.classList.toggle('ak-open'); fold(); }); }
+      const t = q.classList.contains('ak-open') ? L('Hide the evidence', '근거 접기') : L('Show the evidence (quests, places, deaths)', '근거 보기 (퀘스트·장소·사망)');
+      if (b.textContent !== t) b.textContent = t;
+      const cap = q.querySelector('.mxp-cap'); if (cap && cap.nextElementSibling !== b) cap.after(b);
+    }
   }
-  addEventListener('hashchange', () => { redirect(); requestAnimationFrame(place); setTimeout(place, 120); });
-  const seg0 = document.getElementById('v-segments');
-  if (seg0) new MutationObserver(() => { if (location.hash === '#mx-pat' && seg0.hidden) seg0.hidden = false; }).observe(seg0, { attributes: true, attributeFilter: ['hidden'] });
-  addEventListener('akk:data', () => { sig = ''; setTimeout(place, 60); });
-  new MutationObserver(() => { sig = ''; place(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  setInterval(place, 700);
-  redirect(); place();
+  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} }
+  new MutationObserver(() => tick()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
+  addEventListener('hashchange', () => { tick(); setTimeout(tick, 80); });
+  tick();
 })();
 </script>
 <script>
