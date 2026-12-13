@@ -6178,8 +6178,8 @@ try {
   });
   window.addEventListener('scroll', closeMenu, true);
   window.addEventListener('resize', closeMenu);
-  const enhanceAll = () => document.querySelectorAll('main.views select, .sidebar select').forEach(enhance);
-  setInterval(enhanceAll, 400); enhanceAll();
+  const enhanceAll = () => document.querySelectorAll('main.views select, .sidebar select, #pk select').forEach(enhance);
+  setInterval(enhanceAll, 400); enhanceAll(); window.__akEnhanceSel = enhanceAll;
 
   /* the period panel and its date calendar unroll downward; a month with more or fewer weeks resizes smoothly */
   const unroll = p => {
@@ -8522,6 +8522,10 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       '#pk .wy-c li { grid-template-columns: 44px minmax(0, 1fr) !important; }',
       '#pk .wy-t button { display: inline-flex; align-items: center; gap: 6px; }',
       '#pk .wy-t button i { width: 7px; height: 7px; border-radius: 50%; flex: none; }',
+      '#pk .wy-sh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }',
+      '#pk .wy-sh h4 { margin-bottom: 8px; }', '#pk .wy-sh .wy-so { margin-top: 12px; }',
+      '#pk .wy-so { font: inherit; font-size: 11.5px; color: #343d4d; border: 1px solid #e0e4eb; border-radius: 999px; padding: 4px 26px 4px 11px; background: #fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2710%27 height=%276%27%3E%3Cpath d=%27M1 1l4 4 4-4%27 fill=%27none%27 stroke=%27%238a93a3%27 stroke-width=%271.5%27/%3E%3C/svg%3E") no-repeat right 10px center; -webkit-appearance: none; appearance: none; cursor: pointer; }',
+      '#pk .wy-so:hover { border-color: #9fd8ec; }',
       '#pk .wy-u { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.55; color: #343d4d; display: flex; flex-direction: column; gap: 2px; }',
       '#pk .wy-m { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }',
       '#pk .wy-m th { font-weight: 500; color: #8a93a3; text-align: right; padding: 0 0 5px; } #pk .wy-m td { padding: 5px 0; border-top: 1px solid #eef1f5; text-align: right; color: #172033; font-weight: 600; }',
@@ -8616,9 +8620,15 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     if (k === 'fade') return e.type === 'i' ? L('Last visit <b>' + idle + '</b>, ' + mins(e.last), '마지막 접속 <b>' + idle + '</b>, ' + mins(e.last)) + vs : L('Last visit <b>' + mins(e.last) + '</b>', '마지막 접속 <b>' + mins(e.last) + '</b>') + vs;
     return L('Last visit <b>' + mins(e.last) + '</b>', '마지막 접속 <b>' + mins(e.last) + '</b>') + vs + L(', ' + r1(e.rate) + ' actions a minute', ', 분당 행동 ' + r1(e.rate) + '회');
   }
-  let X0 = null, opener = null;
+  let X0 = null, opener = null, wsort = 'base';
   const bul = s => '<ul class="wy-u">' + s.split(/(?<=[.。])\s+/).map(x => x.replace(/[.。]\s*$/, '').trim()).filter(Boolean).map(x => '<li>' + x + '</li>').join('') + '</ul>';
   const STC = { F: '#7C83D8', B: '#62B044', X: '#E07FAE' };
+  /* sort choices for the player list: some only make sense for one ending */
+  const SORTS = k => [['base', 'Default order', '기본 순서']].concat(k === 'back' ? [['gap', 'Longest break', '공백 긴순']] : [], k === 'never' ? [['quiet', 'Most idle or short visits', '방치·10분 미만 많은순']] : [], k !== 'back' && k !== 'never' ? [['drop', 'Biggest drop from usual', '평소 대비 많이 줄어든순']] : [], [['last', 'Shortest last visit', '마지막 접속 짧은순'], ['id', 'ID', 'ID순']]);
+  const sorted = (rows, k) => { const ok = SORTS(k).some(o => o[0] === wsort), s = ok ? wsort : 'base', a = [...rows];
+    if (s === 'gap') a.sort((x, y) => (y.e.gap || 0) - (x.e.gap || 0)); else if (s === 'quiet') a.sort((x, y) => (y.e.quiet / (y.e.n || 1)) - (x.e.quiet / (x.e.n || 1)));
+    else if (s === 'drop') a.sort((x, y) => (x.e.last / (x.e.usual || 1)) - (y.e.last / (y.e.usual || 1))); else if (s === 'last') a.sort((x, y) => (x.e.last || 0) - (y.e.last || 0));
+    else if (s === 'id') a.sort((x, y) => x.p.id.localeCompare(y.p.id)); return a; };
   function why(k, sty) {
     const pk = document.getElementById('pk'), body = document.getElementById('pk-body'); if (!pk || !body || !X0 || !X0.K[k]) return;
     const x = KINDS.find(q => q.k === k), G = X0.K[k], rows = sty ? G.rows.filter(r => r.p.sty === sty) : G.rows, n = rows.length, T = q => L(q[0], q[1]);
@@ -8626,12 +8636,13 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     const tabs = [['', L('All', '전체'), G.rows.length]].concat(STYLES.map(s => [s[0], L(s[1], s[2]), G.rows.filter(r => r.p.sty === s[0]).length]));
     const checks = CHECKS.slice(0, at < 0 ? 3 : at + 1).map((c, i) => '<li class="' + (i === at ? 'y' : '') + '"><b>' + (i === at ? 'YES' : 'NO') + '</b><span>' + L(c[1], c[2]) + '</span></li>').join('') + (at < 0 ? '<li class="y"><b>→</b><span>' + L('None fit: they played as usual until the end', '해당 없음: 끝까지 평소처럼 플레이') + '</span></li>' : '');
     const line = (t, f, g) => '<tr><td>' + t + '</td><td>' + f(med(rows.map(r => r.e[g[0]]))) + '</td><td>' + f(med(rows.map(r => r.e[g[1]]))) + '</td></tr>';
-    const sure = ratio >= 3 ? L('A strong clue.', '강한 단서입니다.') : ratio >= 1.5 ? L('A moderate clue.', '중간 정도의 단서입니다.') : ratio > .67 ? L('A weak clue: players who keep playing have visits like this just as often.', '약한 단서입니다. 계속 플레이하는 사람에게도 이런 접속이 비슷하게 나옵니다.') : L('Not a clue: most visits look like this and players come back.', '단서가 아닙니다. 대부분의 접속이 이렇고 다시 돌아옵니다.');
+    const sure = ratio >= 3 ? L('Strong clue.', '강한 단서.') : ratio >= 1.5 ? L('Moderate clue.', '중간 정도의 단서.') : ratio > .67 ? L('Weak clue. Players who keep playing have visits like this just as often.', '약한 단서. 계속 플레이하는 사람에게도 비슷하게 나타남.') : L('Not a clue. Most visits look like this and players come back.', '단서 아님. 대부분의 접속이 이렇고 다시 돌아옴.');
     body.innerHTML = '<div class="wy" data-notween><h3>' + T(x.t) + '</h3><div class="wy-t">' + tabs.map(t => '<button type="button" data-wt="' + t[0] + '" aria-pressed="' + (t[0] === (sty || '')) + '"' + (t[2] ? '' : ' disabled') + '>' + (STC[t[0]] ? '<i style="background:' + STC[t[0]] + '"></i>' : '') + t[1] + ' ' + t[2] + '</button>').join('') + '</div>'
       + '<h4>' + L('Why they are in this group', '이 그룹으로 분류한 기준') + '</h4><ul class="wy-c">' + checks + '</ul>'
       + '<h4>' + L('What changed on the last visit', '마지막 접속에서 달라진 점') + '</h4><table class="wy-m"><tr><th>' + L('Median of ' + n, n + '명 중앙값') + '</th><th>' + L('Usual', '평소') + '</th><th>' + L('Last visit', '마지막 접속') + '</th></tr>' + line(L('Playtime', '플레이 시간'), mins, ['usual', 'last']) + line(L('Actions a minute', '분당 행동'), r1, ['rate0', 'rate']) + '</table>'
       + '<h4>' + L('How sure is this?', '얼마나 확실한가요?') + '</h4>' + bul(sure + ' ' + L('After this ending, ' + G.rows.length + ' of ' + all + ' times (' + pc(rate) + ') the player never came back. For any visit it is ' + pc(X0.base) + '. All types together.', '이 흐름이 나온 ' + all + '번 중 ' + G.rows.length + '번(' + pc(rate) + ') 복귀하지 않음. 전체 접속 평균은 ' + pc(X0.base) + '. 모든 유형 합산 기준.'))
-      + '<h4>' + L('Player by player', '이용자별 근거') + '</h4>' + rows.map(r => '<button type="button" class="wy-p" data-wp="' + r.p.id + '"><b>' + r.p.id + '</b><span>' + because(k, r.e) + '</span></button>').join('') + '</div>';
+      + '<div class="wy-sh"><h4>' + L('Player by player', '이용자별 근거') + '</h4><select class="wy-so" aria-label="' + L('Sort', '정렬') + '">' + SORTS(k).map(o => '<option value="' + o[0] + '"' + (o[0] === wsort ? ' selected' : '') + '>' + L(o[1], o[2]) + '</option>').join('') + '</select></div>' + sorted(rows, k).map(r => '<button type="button" class="wy-p" data-wp="' + r.p.id + '"><b>' + r.p.id + '</b><span>' + because(k, r.e) + '</span></button>').join('') + '</div>';
+    const so = body.querySelector('.wy-so'); if (so) { so.onchange = () => { wsort = so.value; why(k, sty); }; try { window.__akEnhanceSel && window.__akEnhanceSel(); } catch (e) {} }
     body.querySelectorAll('[data-wt]').forEach(b => { b.onclick = () => { why(k, b.dataset.wt); const a = body.querySelector('[data-wt][aria-pressed="true"]'); if (a) a.focus(); }; });
     body.querySelectorAll('[data-wp]').forEach(b => { b.onclick = () => {
       if (!window.akPeek || !window.akPeek(b.dataset.wp)) return;
@@ -9637,6 +9648,8 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     '.ak-next button { font: inherit; font-size: 13px; font-weight: 600; color: #2586A4; background: #eef7fa; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; transition: background .2s, transform .2s; }',
     '.ak-next button:hover { background: #dff0f6; transform: translateX(2px); }',
     '.ak-fold-b { margin: 10px 0 0 !important; }',
+    '#pk .pk-panel { scrollbar-width: none; } #pk .pk-panel::-webkit-scrollbar { display: none; }',
+    '#pk .pk-panel.can-scroll .sb-thumb { opacity: .9; pointer-events: auto; } #pk .pk-panel.can-scroll:hover .sb-thumb::after { background: #aab2bf; }',
     /* the four steps read as one set: a caption and a line joining their icons */
     '.ak-flow-h { margin: 10px 0 4px 10px; font-size: 10.5px; font-weight: 600; color: var(--faint); letter-spacing: .02em; }',
     '.nav-btn.ak-step { position: relative; }',
@@ -9735,6 +9748,23 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
     clearTimeout(card.__gl); card.__gl = setTimeout(() => { card.style.height = card.style.overflow = card.style.transition = ''; }, 420);
   }
   /* side panel: its height follows new content smoothly */
+  function panelThumb() {
+    const panel = document.querySelector('#pk .pk-panel'); if (!panel || panel.__th) return; panel.__th = 1;
+    const th = document.createElement('i'); th.className = 'sb-thumb'; panel.appendChild(th);
+    const pad = 18;
+    const upd = () => { const ch = panel.clientHeight, sh = panel.scrollHeight, can = sh > ch + 2; panel.classList.toggle('can-scroll', can); if (!can) return;
+      const hh = Math.max(36, (ch - pad * 2) * ch / sh), max = sh - ch, top = panel.scrollTop + pad + (max ? panel.scrollTop / max : 0) * (ch - pad * 2 - hh);
+      th.style.height = hh + 'px'; th.style.top = top + 'px'; };
+    panel.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd);
+    let dg = null;
+    th.addEventListener('pointerdown', e => { dg = { y: e.clientY, s: panel.scrollTop }; th.setPointerCapture(e.pointerId); th.classList.add('drag'); e.preventDefault(); e.stopPropagation(); });
+    th.addEventListener('pointermove', e => { if (!dg) return; const ch = panel.clientHeight, sh = panel.scrollHeight, track = ch - pad * 2 - th.offsetHeight; if (track > 0) panel.scrollTop = dg.s + (e.clientY - dg.y) * (sh - ch) / track; });
+    const stop = e => { if (!dg) return; dg = null; th.classList.remove('drag'); try { th.releasePointerCapture(e.pointerId); } catch (er) {} };
+    th.addEventListener('pointerup', stop); th.addEventListener('pointercancel', stop); th.addEventListener('click', e => e.stopPropagation());
+    new ResizeObserver(() => requestAnimationFrame(upd)).observe(panel);
+    new MutationObserver(() => { if (th.parentElement !== panel) panel.appendChild(th); requestAnimationFrame(upd); }).observe(panel, { childList: true, subtree: true });
+    setTimeout(upd, 300);
+  }
   function panelGlide() {
     const pk = document.getElementById('pk'), body = document.getElementById('pk-body'); if (!pk || !body || body.__gl) return; body.__gl = 1;
     const panel = body.closest('.pk-panel'); let last = panel.offsetHeight, busy = false;
@@ -9812,7 +9842,7 @@ body:not(.all) .view > * { margin-top: 0 !important; margin-bottom: 0 !important
       let b = t.querySelector('.ak-ci');
       if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'info ak-ci'; b.setAttribute('aria-label', 'About this card'); b.textContent = 'i'; t.appendChild(b); if (typeof bindTip === 'function') bindTip(b, () => '<ul class="tipul">' + (ko() ? k : en).map(x => '<li>' + x + '</li>').join('') + '</ul>'); } });
   }
-  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} try { staticInfo(); } catch (e) {} try { panelGlide(); } catch (e) {} }
+  function tick() { try { view(); } catch (e) {} try { nav(); } catch (e) {} try { next(); } catch (e) {} try { fold(); } catch (e) {} try { suggestions(); } catch (e) {} try { staticInfo(); } catch (e) {} try { panelGlide(); } catch (e) {} try { panelThumb(); } catch (e) {} }
   new MutationObserver(() => tick()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   setInterval(tick, 500); (window.__akFast = window.__akFast || []).push(tick);
   addEventListener('hashchange', () => { tick(); setTimeout(tick, 80); });
